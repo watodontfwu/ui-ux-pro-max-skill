@@ -1,4 +1,4 @@
-/* Ridgey Didge Pies & More — Toormina */
+/* Ridgey Didge Pies & More — BP South Coffs */
 (function () {
   "use strict";
 
@@ -6,9 +6,25 @@
 
   /* ---------- Opening hours (Australia/Sydney) ---------- */
 
-  var OPEN_MIN = 7 * 60 + 30; // 7:30am
-  var CLOSE_MIN = 15 * 60 + 30; // 3:30pm
+  // Minutes from midnight, indexed by day (0 = Sunday). null = closed.
+  var HOURS = {
+    0: null,
+    1: [6 * 60 + 30, 13 * 60], // Monday 6:30am – 1pm
+    2: [6 * 60 + 30, 14 * 60], // Tuesday 6:30am – 2pm
+    3: [6 * 60 + 30, 15 * 60], // Wednesday 6:30am – 3pm
+    4: [6 * 60 + 30, 15 * 60], // Thursday
+    5: [6 * 60 + 30, 15 * 60], // Friday
+    6: null
+  };
   var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  function formatTime(minutes) {
+    var hour = Math.floor(minutes / 60);
+    var minute = minutes % 60;
+    var suffix = hour >= 12 ? "pm" : "am";
+    var display = hour % 12 === 0 ? 12 : hour % 12;
+    return display + (minute ? ":" + (minute < 10 ? "0" + minute : minute) : "") + suffix;
+  }
 
   function sydneyNow() {
     var parts = new Intl.DateTimeFormat("en-AU", {
@@ -34,11 +50,12 @@
   function nextOpening(day) {
     for (var i = 1; i <= 7; i++) {
       var d = (day + i) % 7;
-      if (d >= 1 && d <= 5) {
-        return i === 1 ? "tomorrow at 7:30am" : DAY_NAMES[d] + " at 7:30am";
+      if (HOURS[d]) {
+        var when = i === 1 ? "tomorrow" : DAY_NAMES[d];
+        return when + " at " + formatTime(HOURS[d][0]);
       }
     }
-    return "Monday at 7:30am";
+    return "Monday at 6:30am";
   }
 
   function updateStatus() {
@@ -47,18 +64,16 @@
     if (!status || !text) return;
 
     var now = sydneyNow();
-    var isWeekday = now.day >= 1 && now.day <= 5;
-    var isOpen = isWeekday && now.minutes >= OPEN_MIN && now.minutes < CLOSE_MIN;
+    var today = HOURS[now.day];
+    var isOpen = today && now.minutes >= today[0] && now.minutes < today[1];
 
     if (isOpen) {
       status.dataset.status = "open";
-      text.textContent = "Open now · closes 3:30pm";
+      text.textContent = "Open now · closes " + formatTime(today[1]);
     } else {
       status.dataset.status = "closed";
-      if (isWeekday && now.minutes < OPEN_MIN) {
-        text.textContent = "Closed · opens today at 7:30am";
-      } else if (isWeekday && now.minutes >= CLOSE_MIN) {
-        text.textContent = "Closed · opens " + nextOpening(now.day);
+      if (today && now.minutes < today[0]) {
+        text.textContent = "Closed · opens today at " + formatTime(today[0]);
       } else {
         text.textContent = "Closed today · opens " + nextOpening(now.day);
       }

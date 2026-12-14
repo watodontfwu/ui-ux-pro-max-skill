@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Ridgey Didge Pies & More — Toormina
+   Ridgey Didge Pies & More — BP South Coffs
    Palette: Golden Glaze, Deep Gravy, Toasted Wheat, Eucalyptus Smoke
    ========================================================================== */
 
@@ -491,6 +491,29 @@ main,
   color: var(--glaze-ink);
   letter-spacing: 0.12em;
   font-size: 0.95rem;
+}
+
+.star-meter {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.star-meter-base {
+  color: #ddcdb4;
+}
+
+.star-meter-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--glaze-ink);
 }
 
 .dot-sep {
@@ -1398,12 +1421,25 @@ main,
     font-size: 1.0625rem;
   }
 
+  .brand {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .brand-text {
+    min-width: 0;
+  }
+
   .brand-text strong {
     font-size: 1.15rem;
   }
 
   .brand-text span {
     font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hero-copy h1 {
