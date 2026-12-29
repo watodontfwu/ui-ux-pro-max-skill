@@ -6,6 +6,9 @@ import { audioOutput, recordVoices, voiceClip } from '../engine/voices';
 import { Segmented } from '../Segmented';
 import type { UpdateProject } from '../useProject';
 import { ChatPanel } from './ChatPanel';
+import { useCredits } from '../payments/credits';
+import { CreditDialog } from '../payments/Plans';
+import { VIDEO_COST } from '../payments/plans';
 import { ExportDialog, voiceNote } from './ExportDialog';
 import { LookPanel } from './LookPanel';
 import { PeoplePanel } from './PeoplePanel';
@@ -19,6 +22,8 @@ export function Studio({ project, update }: { project: Project; update: UpdatePr
   const [exporting, setExporting] = useState(false);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [buying, setBuying] = useState(false);
+  const { credits, videos, spend } = useCredits();
   const recording = useRef<AbortController | null>(null);
   // Recorded voices live outside React; bumping this re-times the video around them.
   const [voicesRecorded, setVoicesRecorded] = useState(0);
@@ -77,11 +82,18 @@ export function Studio({ project, update }: { project: Project; update: UpdatePr
             ))}
           </select>
         </label>
+        <span className="credits" title={`A video costs ${VIDEO_COST} credits`}>
+          <strong>{videos}</strong> {videos === 1 ? 'video' : 'videos'} left · {credits} credits
+        </span>
         <button
           type="button"
           className="button"
           disabled={!timeline.beats.length || note !== ''}
           onClick={() => {
+            if (credits < VIDEO_COST) {
+              setBuying(true);
+              return;
+            }
             stage.current?.pause();
             setExporting(true);
           }}
@@ -128,8 +140,14 @@ export function Studio({ project, update }: { project: Project; update: UpdatePr
       </main>
 
       {exporting && (
-        <ExportDialog project={project} onVoicesRecorded={() => setVoicesRecorded((n) => n + 1)} onClose={() => setExporting(false)} />
+        <ExportDialog
+          project={project}
+          onVoicesRecorded={() => setVoicesRecorded((n) => n + 1)}
+          onMade={() => spend(VIDEO_COST)}
+          onClose={() => setExporting(false)}
+        />
       )}
+      <CreditDialog open={buying} onClose={() => setBuying(false)} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Backdrop, chatFontsReady } from '../engine/backdrop';
 import { drawFrame } from '../engine/drawChat';
+import { loadPhotos } from '../engine/photos';
 import { scheduleVoices } from '../engine/soundtrack';
 import type { Timeline } from '../engine/timeline';
 import { FORMATS, type Project } from '../engine/types';
@@ -58,6 +59,10 @@ export function Stage({ ref, project, timeline, onPlay, busy }: Props) {
   }, [draw]);
 
   useEffect(() => backdrop.current?.load(project.clipId), [project.clipId]);
+  // Pictures arrive after the first frame, so redraw once they are in.
+  useEffect(() => {
+    void loadPhotos(project).then(draw);
+  }, [draw, project]);
   useEffect(draw, [draw, project, timeline, time]);
 
   // An edit changes when things are said, so playback stops rather than drift.

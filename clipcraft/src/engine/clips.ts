@@ -18,6 +18,9 @@ export const CLIPS: Clip[] = [
   { id: 'long-drop', title: 'Brick block drop', source: pexels('adrenalina-27974045') },
   { id: 'graffiti-wall', title: 'Graffiti wall jump', source: pexels('dynamic-parkour-jump-on-urban-rooftops-39493686') },
   { id: 'wide-edge', title: 'Roof edge, wide shot', source: pexels('daring-parkour-on-abandoned-building-rooftop-35652526') },
+  { id: 'asmr-kinetic-sand', title: 'Kinetic sand shaping', source: pexels('making-star-on-sand-7850416') },
+  { id: 'asmr-soap-lather', title: 'Soap lather, close up', source: pexels('close-up-of-people-rubbing-soap-on-their-hands-9165944') },
+  { id: 'asmr-satisfying-loop', title: 'Slime, foam and candy', source: pexels('female-pinching-and-folding-slime-6150669') },
 ];
 
 export const clipVideo = (id: string) => `/clips/${id}.mp4`;

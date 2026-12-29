@@ -64,11 +64,14 @@ export function spokenText(text: string): string {
   return /[\p{L}\p{N}]/u.test(words) ? words : '';
 }
 
-/** How a line is said: shouting is fast and loud, trailing off is slow and quiet. */
+/**
+ * How a line is said. Speech stays close to normal pace: big speed jumps are what make
+ * a generated voice sound synthetic, so shouting is only a touch quicker and louder.
+ */
 export function delivery(text: string): { speed: number; gain: number } {
   const letters = text.replace(/[^\p{L}]/gu, '');
   const shouting = letters.length > 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
-  if (shouting || /!{2,}/.test(text)) return { speed: 1.2, gain: 1.25 };
-  if (/(\.{3}|…)\s*$/.test(text)) return { speed: 0.9, gain: 0.85 };
-  return { speed: 1.08, gain: 1 };
+  if (shouting || /!{2,}/.test(text)) return { speed: 1.05, gain: 1.15 };
+  if (/(\.{3}|…)\s*$/.test(text)) return { speed: 0.96, gain: 0.85 };
+  return { speed: 1, gain: 1 };
 }

@@ -44,7 +44,7 @@ export function LookPanel({ project, update }: { project: Project; update: Updat
       </label>
       <fieldset className="field">
         <legend className="field-label">Background footage</legend>
-        <p className="hint">Every backdrop is a one-minute cut of several rooftop runs.</p>
+        <p className="hint">Every backdrop is a one-minute cut of several shots: rooftop runs and ASMR loops.</p>
         <div className="clips">
           {CLIPS.map((clip) => (
             <label key={clip.id} className="clip">

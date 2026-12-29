@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { shrinkPhoto } from '../engine/photos';
 import { newId, parseScript, toScript } from '../engine/script';
 import type { Message, Project } from '../engine/types';
 import { Segmented } from '../Segmented';
@@ -42,6 +43,16 @@ function MessageList({ project, update, onFocusMessage }: Props) {
 
   const edit = (id: string, change: Partial<Message>) =>
     update((p) => ({ messages: p.messages.map((m) => (m.id === id ? { ...m, ...change } : m)) }));
+
+  const [photoError, setPhotoError] = useState('');
+  const addPhoto = async (id: string, file: File) => {
+    setPhotoError('');
+    try {
+      edit(id, { photo: await shrinkPhoto(file) });
+    } catch {
+      setPhotoError("That picture couldn't be read. Try a JPG, PNG or HEIC photo.");
+    }
+  };
 
   const move = (index: number, by: number) =>
     update((p) => {
@@ -96,6 +107,19 @@ function MessageList({ project, update, onFocusMessage }: Props) {
               >
                 <ArrowDown aria-hidden />
               </button>
+              <label className="icon-button" title={`Add a picture to message ${i + 1}`}>
+                <ImagePlus aria-hidden />
+                <span className="visually-hidden">Add a picture to message {i + 1}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.currentTarget.value = '';
+                    if (file) void addPhoto(message.id, file);
+                  }}
+                />
+              </label>
               <button
                 type="button"
                 className="icon-button"
@@ -113,9 +137,27 @@ function MessageList({ project, update, onFocusMessage }: Props) {
               onChange={(e) => edit(message.id, { text: e.target.value })}
               onKeyDown={(e) => onKeyDown(e, i)}
             />
+            {message.photo && (
+              <div className="message-photo">
+                <img src={message.photo} alt={`Picture in message ${i + 1}`} />
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Remove the picture from message ${i + 1}`}
+                  onClick={() => edit(message.id, { photo: undefined })}
+                >
+                  <Trash2 aria-hidden />
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ol>
+      {photoError && (
+        <p className="error" role="alert">
+          {photoError}
+        </p>
+      )}
       {!messages.length && <p className="hint">No messages yet. Add the first one, or paste a script.</p>}
       <button type="button" className="button quiet wide" onClick={() => addAfter(messages.length - 1)}>
         <Plus aria-hidden /> Add message

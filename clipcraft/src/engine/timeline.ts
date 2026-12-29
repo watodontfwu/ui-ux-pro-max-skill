@@ -24,11 +24,15 @@ export function buildTimeline(project: Project, voiceLength: (m: Message) => num
   let at = 0.3;
   for (const message of project.messages) {
     const person = project.people.find((p) => p.id === message.personId);
-    if (!person || !message.text.trim()) continue;
+    // A message can be a picture on its own.
+    if (!person || (!message.text.trim() && !message.photo)) continue;
     const mine = person.id === project.meId;
     const typing = mine ? Math.min(1.5, 0.3 + message.text.length * 0.03) : Math.min(1.1, 0.5 + message.text.length * 0.01);
     const showAt = at + typing;
-    const endAt = showAt + (voiceLength(message) ?? readingTime(message.text));
+    const spoken = voiceLength(message);
+    const reading = message.text.trim() ? readingTime(message.text) : 1.8;
+    // A recorded line gets a breath after it, so the next message never talks over its tail.
+    const endAt = showAt + (spoken === undefined ? reading : Math.max(reading, spoken + 0.35));
     beats.push({ message, person, mine, typeAt: at, showAt, endAt });
     at = endAt + 0.12;
   }

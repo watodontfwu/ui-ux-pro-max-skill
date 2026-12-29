@@ -1,9 +1,9 @@
-import { Plus, Trash2, Volume2 } from 'lucide-react';
+import { Download, Plus, Trash2, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { freeVoice, newId } from '../engine/script';
 import { VOICES, spokenText } from '../engine/speech';
 import type { Person, Project } from '../engine/types';
-import { auditionVoice } from '../engine/voices';
+import { auditionVoice, downloadVoice } from '../engine/voices';
 import type { UpdateProject } from '../useProject';
 
 const MAX_PEOPLE = 6;
@@ -24,6 +24,33 @@ export function PeoplePanel({ project, update }: { project: Project; update: Upd
       await auditionVoice(person.voice, own?.text ?? 'Hey, did you post the clip?', (p) => {
         if (p.stage === 'download') setLoading({ id: person.id, note: `Downloading voices, first time only: ${Math.round(p.percent)}%` });
       });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setLoading(null);
+  };
+
+  /** Saves everything one person says as a single audio file. */
+  const save = async (person: Person) => {
+    setError('');
+    setLoading({ id: person.id, note: 'Getting the voice ready' });
+    try {
+      const blob = await downloadVoice(project, person.id, (p) =>
+        setLoading({
+          id: person.id,
+          note: p.stage === 'download' ? `Downloading voices, first time only: ${Math.round(p.percent)}%` : `Recording ${p.done} of ${p.total} lines`,
+        }),
+      );
+      if (!blob) {
+        setError(`${person.name || 'That person'} has no messages for a voice yet.`);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `clipcraft-${(person.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'person')}-voice.wav`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
     } catch (e) {
       setError((e as Error).message);
     }
@@ -91,6 +118,16 @@ export function PeoplePanel({ project, update }: { project: Project; update: Upd
                   onClick={() => listen(person)}
                 >
                   <Volume2 aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  title="Save this person's voice as an audio file"
+                  aria-label={`Download the voice of ${person.name}`}
+                  disabled={loading !== null || !speaks}
+                  onClick={() => save(person)}
+                >
+                  <Download aria-hidden />
                 </button>
               </div>
               {loading?.id === person.id && (

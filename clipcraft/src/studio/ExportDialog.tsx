@@ -6,6 +6,8 @@ import { recordVoices, type VoiceProgress } from '../engine/voices';
 interface Props {
   project: Project;
   onVoicesRecorded: () => void;
+  /** Called once, when the video is made: this is where a video's credits are spent. */
+  onMade: () => void;
   onClose: () => void;
 }
 
@@ -15,14 +17,15 @@ export const voiceNote = (p: VoiceProgress) =>
     : `Recording voices: ${p.done} of ${p.total} lines`;
 
 /** Makes the video as soon as it opens, then offers the file. */
-export function ExportDialog({ project, onVoicesRecorded, onClose }: Props) {
+export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState('Starting');
   const [fraction, setFraction] = useState(0);
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const job = useRef({ project, onVoicesRecorded });
+  const job = useRef({ project, onVoicesRecorded, onMade });
+  const charged = useRef(false);
   const fileName = `clipcraft-${project.format}.mp4`;
 
   useEffect(() => dialog.current?.showModal(), []);
@@ -44,6 +47,10 @@ export function ExportDialog({ project, onVoicesRecorded, onClose }: Props) {
       const blob = await exportVideo(job.current.project, setFraction, abort.signal);
       made = URL.createObjectURL(blob);
       setUrl(made);
+      if (!charged.current) {
+        charged.current = true;
+        job.current.onMade();
+      }
       const link = document.createElement('a');
       link.href = made;
       link.download = `clipcraft-${job.current.project.format}.mp4`;

@@ -1,6 +1,8 @@
 import { CLIPS } from '../engine/clips';
+import { Plans } from '../payments/Plans';
 import type { UpdateProject } from '../useProject';
 import { Hero } from './Hero';
+import { Questions } from './Questions';
 import { Rooftops } from './Rooftops';
 import { ScriptDemo } from './ScriptDemo';
 
@@ -17,6 +19,8 @@ export function Landing({ update }: { update: UpdateProject }) {
         <Hero />
         <ScriptDemo update={update} />
         <Rooftops update={update} />
+        <Plans />
+        <Questions />
       </main>
       <footer>
         <p>

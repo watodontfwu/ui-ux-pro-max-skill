@@ -15,6 +15,7 @@ import {
 import { chatFontsReady } from './backdrop';
 import { clipVideo } from './clips';
 import { drawFrame } from './drawChat';
+import { loadPhotos } from './photos';
 import { scheduleVoices } from './soundtrack';
 import { buildTimeline } from './timeline';
 import { FORMATS, type Project } from './types';
@@ -30,6 +31,7 @@ export async function exportVideo(project: Project, onProgress: (fraction: numbe
     throw new Error("This browser can't make videos. Open ClipCraft in an up-to-date Chrome, Edge or Safari.");
   }
   await chatFontsReady;
+  await loadPhotos(project);
   const { width, height } = FORMATS[project.format];
   const timeline = buildTimeline(project, (m) => voiceClip(project, m)?.duration);
   const frames = Math.ceil(timeline.duration * FPS);

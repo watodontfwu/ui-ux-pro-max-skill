@@ -20,6 +20,41 @@ npm run build      # static site in dist/
 - `src/engine/drawChat.ts` draws one frame. The preview, the home page and the export all use it, so they match.
 - `src/engine/exportVideo.ts` encodes the MP4 (H.264 and AAC) with WebCodecs.
 
+## Voices
+
+Each person's lines are spoken by the Kokoro model. A line is spoken sentence by sentence and joined with a short pause,
+so it flows instead of clipping, and the line keeps a breath at both ends; the timeline then waits for the whole line plus
+a gap before the next message. The Voices tab can play a person's voice back and download everything they say as one WAV
+file (`src/engine/voiceAssembly.ts` writes it).
+
+## Pictures in messages
+
+The picture button on a message takes a photo from the device, shrinks it to at most 720 px and stores it in the project as
+a data URL (`src/engine/photos.ts`). `drawChat.ts` draws it as a rounded bubble, and the export waits for every picture
+before it starts.
+
+## Credits and payments
+
+A finished video costs 50 credits (`src/payments/plans.ts`). The plans are Beginner (AUD $4, 300 credits, 6 videos),
+Standard (AUD $10, 550 credits, about 11 videos) and Pro (AUD $15, 1,500 credits, about 30 videos). Every browser starts
+with 50 credits, one video.
+
+Payments go through Shopify checkout. Create one product per plan in the Shopify admin, then set these build-time
+variables (for example in `.env.local`):
+
+```bash
+VITE_SHOPIFY_DOMAIN=your-shop.myshopify.com
+VITE_SHOPIFY_BEGINNER_VARIANT=0000000000000
+VITE_SHOPIFY_STANDARD_VARIANT=0000000000000
+VITE_SHOPIFY_PRO_VARIANT=0000000000000
+```
+
+`src/payments/shopify.ts` turns those into a Shopify cart permalink, which needs no API token, and sends the buyer back to
+the app with `?credits=<plan>`; `src/payments/credits.ts` then adds the plan's credits once per plan per browser. Until the
+variables are set the plan buttons show a labelled test checkout that adds credits without charging anything. Credits are
+kept in this browser only, so a real shop that must credit an account reliably needs to verify the Shopify order on a
+server and hand the credits to that account.
+
 ## Footage
 
 The clips in `public/clips` come from Pexels under the [Pexels License](https://www.pexels.com/license/): free to use and
@@ -27,6 +62,8 @@ edit, no attribution required. Source pages are listed in `src/engine/clips.ts`.
 with the same name in `public/clips` and add an entry there.
 
 Each file in `public/clips` is a one-minute compilation: six shots of roughly ten seconds, the first one from the clip the
-backdrop is named after, hard cut together at 720×1280 and 30 fps with no audio. The WebP still is that first frame, so the
-poster and the opening shot match. Every backdrop is built from the same ten Pexels videos, so a backdrop lists the source
-page of its opening shot while the footer credits all of them.
+backdrop is named after, hard cut together at 864×1536 and 30 fps with no audio. The WebP still is that first frame, so the
+poster and the opening shot match. The ten rooftop backdrops are built from the same ten Pexels videos, so a backdrop lists
+the source page of its opening shot while the footer credits all of them. The three ASMR backdrops (`asmr-kinetic-sand`,
+`asmr-soap-lather`, `asmr-satisfying-loop`) are their own compilations of satisfying footage: sand, lather and bubbles,
+slime, foam and candy.

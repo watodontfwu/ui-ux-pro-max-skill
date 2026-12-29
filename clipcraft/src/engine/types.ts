@@ -12,6 +12,8 @@ export interface Message {
   id: string;
   personId: string;
   text: string;
+  /** A picture sent with the message, saved as a small data URL. */
+  photo?: string;
 }
 
 export interface Project {

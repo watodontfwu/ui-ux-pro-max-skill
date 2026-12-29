@@ -1,4 +1,5 @@
 import { KokoroTTS } from 'kokoro-js';
+import { joinParts } from './voiceAssembly';
 
 export interface VoiceRequest {
   id: number;
@@ -47,19 +48,15 @@ function chunks(text: string): string[] {
 async function speak({ id, text, voice, speed }: VoiceRequest) {
   try {
     const tts = await loadModel();
-    const parts: Float32Array[] = [];
+    const parts: { samples: Float32Array; text: string }[] = [];
     let sampleRate = 24000;
     for (const chunk of chunks(text)) {
       const audio = await tts.generate(chunk, { voice: voice as GenerateOptions['voice'], speed });
-      parts.push(audio.audio);
+      parts.push({ samples: audio.audio, text: chunk });
       sampleRate = audio.sampling_rate;
     }
-    const samples = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-    let offset = 0;
-    for (const part of parts) {
-      samples.set(part, offset);
-      offset += part.length;
-    }
+    // Sentence by sentence, with a breath between them, so the line flows instead of clipping.
+    const samples = joinParts(parts, sampleRate);
     reply({ type: 'audio', id, samples, sampleRate }, [samples.buffer]);
   } catch (error) {
     console.error('Voice-over failed', error);

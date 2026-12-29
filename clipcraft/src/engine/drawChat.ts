@@ -1,3 +1,4 @@
+import { photoImage } from './photos';
 import type { Beat, Timeline } from './timeline';
 import type { Project } from './types';
 
@@ -124,6 +125,23 @@ function avatar(ctx: Ctx, name: string, cx: number, cy: number, r: number, color
   ctx.fillStyle = fill;
   ctx.fill();
   text(ctx, (Array.from(name.trim())[0] ?? '?').toUpperCase(), cx, cy + r * 0.36, `600 ${r}px ${font}`, '#ffffff', 'center');
+}
+
+/** A square picture bubble, cropped to fill and rounded like a message. */
+function picture(ctx: Ctx, image: HTMLImageElement | null, x: number, y: number, side: number, radius: number, empty: string) {
+  ctx.save();
+  roundRect(ctx, x, y, side, side, radius);
+  ctx.clip();
+  if (image) {
+    const scale = Math.max(side / image.naturalWidth, side / image.naturalHeight);
+    const w = image.naturalWidth * scale;
+    const h = image.naturalHeight * scale;
+    ctx.drawImage(image, x + (side - w) / 2, y + (side - h) / 2, w, h);
+  } else {
+    ctx.fillStyle = empty;
+    ctx.fillRect(x, y, side, side);
+  }
+  ctx.restore();
 }
 
 function dots(ctx: Ctx, x: number, cy: number, size: number, t: number, color: string) {
@@ -273,27 +291,35 @@ function imessage(ctx: Ctx, p: Project, w: number, t: number): Style {
       const newRun = prev?.person.id !== beat.person.id;
       const label = group && !mine && newRun ? f * 0.72 : 0;
       const gap = newRun ? f * 0.45 : f * 0.1;
-      const lines = wrap(ctx, beat.message.text, font, w * 0.76 - padX * 2);
+      const photo = beat.message.photo;
+      const side = photo ? Math.min(w * 0.5, f * 8.4) : 0;
+      const lines = beat.message.text.trim() ? wrap(ctx, beat.message.text, font, w * 0.76 - padX * 2) : [];
       ctx.font = font;
-      const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2;
-      const bh = lines.length * lineHeight + padY * 2;
+      const bw = lines.length ? Math.max(...lines.map((l) => ctx.measureText(l).width)) + padX * 2 : 0;
+      const bh = lines.length ? lines.length * lineHeight + padY * 2 : 0;
+      const under = side && bh ? f * 0.12 : 0;
       return {
-        height: gap + label + bh,
+        height: gap + label + side + under + bh,
         paint(y, age, isRunEnd) {
           const top = y + gap + label;
           const x = mine ? w - margin - bw : margin;
           if (label) text(ctx, beat.person.name, margin + padX, top - f * 0.18, `500 ${f * 0.48}px ${F}`, c.muted);
           const k = 0.7 + 0.3 * pop(age / 0.32);
-          const ox = mine ? x + bw : x;
+          const ox = mine ? w - margin : margin;
+          const bottom = top + side + under + bh;
           ctx.save();
           ctx.globalAlpha = clamp(age / 0.08);
-          ctx.translate(ox, top + bh);
+          ctx.translate(ox, bottom);
           ctx.scale(k, k);
-          ctx.translate(-ox, -top - bh);
-          bubble(x, top, bw, bh, mine, isRunEnd);
-          lines.forEach((l, i) =>
-            text(ctx, l, x + padX, top + padY + lineHeight * (i + 0.5) + f * 0.36, font, mine ? '#ffffff' : c.text),
-          );
+          ctx.translate(-ox, -bottom);
+          if (side) picture(ctx, photoImage(photo), mine ? w - margin - side : margin, top, side, bubbleRadius, c.them);
+          if (bh) {
+            const bubbleTop = top + side + under;
+            bubble(x, bubbleTop, bw, bh, mine, isRunEnd);
+            lines.forEach((l, i) =>
+              text(ctx, l, x + padX, bubbleTop + padY + lineHeight * (i + 0.5) + f * 0.36, font, mine ? '#ffffff' : c.text),
+            );
+          }
           ctx.restore();
         },
       };
@@ -371,10 +397,13 @@ function snapchat(ctx: Ctx, p: Project, w: number, t: number): Style {
       const color = colorOf(beat.person.id);
       const gap = newRun ? f * 0.42 : 0;
       const label = newRun ? f * 0.78 : 0;
-      const lines = wrap(ctx, beat.message.text, font, w - margin * 2 - f * 0.5);
+      const photo = beat.message.photo;
+      const side = photo ? Math.min(w - margin * 2 - f * 0.5, f * 9) : 0;
+      const lines = beat.message.text.trim() ? wrap(ctx, beat.message.text, font, w - margin * 2 - f * 0.5) : [];
       const body = lines.length * lineHeight;
+      const under = side && body ? f * 0.22 : 0;
       return {
-        height: gap + label + body,
+        height: gap + label + side + under + body,
         paint(y, age) {
           const slide = (1 - ease(age / 0.25)) * 26;
           ctx.save();
@@ -382,11 +411,15 @@ function snapchat(ctx: Ctx, p: Project, w: number, t: number): Style {
           const name = beat.mine ? 'ME' : beat.person.name.toUpperCase();
           if (label) text(ctx, name, margin, y + gap + f * 0.5, `800 ${f * 0.52}px ${F}`, color);
           const top = y + gap + label;
-          ctx.fillStyle = color;
-          ctx.fillRect(margin, top, 5, body);
-          lines.forEach((l, i) =>
-            text(ctx, l, margin + f * 0.5 - slide, top + lineHeight * (i + 0.5) + f * 0.35, font, c.text),
-          );
+          if (side) picture(ctx, photoImage(photo), margin + f * 0.5 - slide, top, side, f * 0.3, c.chip);
+          const textTop = top + side + under;
+          if (body) {
+            ctx.fillStyle = color;
+            ctx.fillRect(margin, textTop, 5, body);
+            lines.forEach((l, i) =>
+              text(ctx, l, margin + f * 0.5 - slide, textTop + lineHeight * (i + 0.5) + f * 0.35, font, c.text),
+            );
+          }
           ctx.restore();
         },
       };

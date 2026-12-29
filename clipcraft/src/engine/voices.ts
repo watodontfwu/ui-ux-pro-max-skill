@@ -1,5 +1,6 @@
 import { delivery, spokenText } from './speech';
 import type { Message, Project } from './types';
+import { joinLines, wavBlob } from './voiceAssembly';
 import type { VoiceReply, VoiceRequest } from './voice.worker';
 
 /** What the voice-over is busy with, for progress messages. */
@@ -32,10 +33,13 @@ function getWorker() {
   return worker;
 }
 
-/** Cuts the silence the model leaves around a line, so replies come quickly. */
+/**
+ * Cuts the long silence the model leaves around a line, keeping a short breath at each end
+ * so the first and last sounds are never clipped off.
+ */
 function trimmed(samples: Float32Array<ArrayBuffer>, sampleRate: number): AudioBuffer {
-  const loud = (v: number) => Math.abs(v) > 0.01;
-  const pad = Math.round(sampleRate * 0.05);
+  const loud = (v: number) => Math.abs(v) > 0.008;
+  const pad = Math.round(sampleRate * 0.25);
   const start = Math.max(0, samples.findIndex(loud) - pad);
   const end = Math.min(samples.length, samples.findLastIndex(loud) + pad);
   const body = end > start ? samples.slice(start, end) : samples;
@@ -89,6 +93,31 @@ export function audioOutput(): AudioContext {
   output ??= new AudioContext();
   void output.resume();
   return output;
+}
+
+/**
+ * Records every line one person says and hands them back as one WAV file,
+ * spaced the way they are said in the video.
+ */
+export async function downloadVoice(project: Project, personId: string, onProgress: (p: VoiceProgress) => void) {
+  const person = project.people.find((p) => p.id === personId);
+  if (!person) throw new Error('That person is not in this video any more.');
+  const lines = project.messages.filter((m) => m.personId === personId && spokenText(m.text));
+  if (!lines.length) return null;
+  onDownload = (percent) => onProgress({ stage: 'download', percent });
+  const parts: { samples: Float32Array; gap: number }[] = [];
+  let sampleRate = 24000;
+  let done = 0;
+  onProgress({ stage: 'record', done, total: lines.length });
+  for (const message of lines) {
+    const buffer = await record(person.voice, message.text);
+    const samples = new Float32Array(buffer.length);
+    buffer.copyFromChannel(samples, 0);
+    parts.push({ samples, gap: 0.45 });
+    sampleRate = buffer.sampleRate;
+    onProgress({ stage: 'record', done: ++done, total: lines.length });
+  }
+  return wavBlob(joinLines(parts, sampleRate), sampleRate);
 }
 
 let sampleSource: AudioBufferSourceNode | null = null;
