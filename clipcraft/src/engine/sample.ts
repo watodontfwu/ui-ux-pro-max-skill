@@ -1,13 +1,13 @@
 import { TEXT_SIZE, type Project } from './types';
 
-export const SAMPLE_SCRIPT = `Mia: where are you??
-Me: on the roof
-Mia: WHICH roof
-Me: ok so technically all of them
-Mia: I can see you from the kitchen
-Me: wave back then
-Mia: jumping is NOT a commute
-Me: home in two minutes`;
+export const SAMPLE_SCRIPT = `Mia: did you post the clip
+Me: editing
+Mia: it's nine seconds long
+Me: the cut has to land
+Mia: it's been an hour
+Me: ok it's up
+Mia: 40k views already
+Me: told you the cut lands`;
 
 const lines = SAMPLE_SCRIPT.split('\n').map((line) => line.split(': '));
 

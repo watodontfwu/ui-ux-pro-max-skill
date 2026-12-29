@@ -21,7 +21,7 @@ export function PeoplePanel({ project, update }: { project: Project; update: Upd
     setLoading({ id: person.id, note: 'Getting the voice ready' });
     const own = messages.find((m) => m.personId === person.id && spokenText(m.text));
     try {
-      await auditionVoice(person.voice, own?.text ?? 'Hey, I am on the roof.', (p) => {
+      await auditionVoice(person.voice, own?.text ?? 'Hey, did you post the clip?', (p) => {
         if (p.stage === 'download') setLoading({ id: person.id, note: `Downloading voices, first time only: ${Math.round(p.percent)}%` });
       });
     } catch (e) {

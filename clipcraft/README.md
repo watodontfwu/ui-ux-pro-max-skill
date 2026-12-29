@@ -1,7 +1,7 @@
 # ClipCraft
 
-Turns a text conversation into a video: rooftop-running footage, an animated iMessage or Snapchat chat, and a voice-over
-for each person. Everything runs in the browser; there is no server and nothing is uploaded.
+Turns a text conversation into a video: you pick the footage, stack an animated iMessage or Snapchat chat over it and add
+a voice-over for each person. Everything runs in the browser; there is no server and nothing is uploaded.
 
 ```bash
 npm install

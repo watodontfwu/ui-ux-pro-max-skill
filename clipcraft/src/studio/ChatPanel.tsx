@@ -142,7 +142,7 @@ function ScriptBox({ project, update, onDone }: { project: Project; update: Upda
         id="script"
         value={script}
         onChange={(e) => setScript(e.target.value)}
-        placeholder={'Mia: where are you??\nMe: on the roof'}
+        placeholder={'Mia: did you post the clip\nMe: editing'}
         aria-describedby="script-status"
       />
       <p className="hint" id="script-status" role="status">

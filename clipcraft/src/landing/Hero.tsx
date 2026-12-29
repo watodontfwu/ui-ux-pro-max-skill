@@ -23,14 +23,19 @@ export function Hero() {
     <section className="hero">
       <canvas ref={canvas} aria-hidden="true" />
       <div className="hero-copy">
-        <h1>Drama in the chat. Someone on the roof.</h1>
+        <h1>Cut a clip worth stopping for.</h1>
         <p>
-          Write a text conversation, give everyone a voice and run it over rooftop footage. Download it ready for TikTok,
-          Instagram or YouTube.
+          Pick your footage, drop a text conversation over it and give every person a voice. Export it ready to post on
+          TikTok, Instagram or YouTube.
         </p>
         <a className="button big" href="#studio">
-          Make a video
+          Start clipping
         </a>
+        <ul className="hero-points">
+          <li>iMessage and Snapchat chats</li>
+          <li>A voice for every person</li>
+          <li>9:16 or 16:9, ready to post</li>
+        </ul>
       </div>
     </section>
   );

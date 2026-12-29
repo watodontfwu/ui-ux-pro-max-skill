@@ -30,7 +30,7 @@
   height: max(100svh, 620px);
   max-height: 1100px;
   padding: 7rem var(--gutter) 3rem;
-  background: linear-gradient(#130c26, #57239a 60%, #b04ad8);
+  background: linear-gradient(#08040f, #1a0d38 55%, #3b1670);
 }
 
 .hero canvas {
@@ -46,7 +46,7 @@
   inset: 0;
   background:
     linear-gradient(to top, var(--ground), transparent 16%),
-    linear-gradient(to right, rgb(19 12 38 / 0.86), rgb(19 12 38 / 0.6) 32%, transparent 56%);
+    linear-gradient(to right, rgb(9 5 20 / 0.9), rgb(9 5 20 / 0.58) 34%, transparent 58%);
   pointer-events: none;
 }
 
@@ -66,6 +66,24 @@
   max-width: 30rem;
   margin: 1.4rem 0 2rem;
   font-size: 1.2rem;
+}
+
+.hero-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-points li {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgb(169 129 255 / 0.45);
+  border-radius: 999px;
+  background: rgb(13 7 28 / 0.65);
+  font-size: 0.9rem;
+  font-weight: 550;
 }
 
 .landing h2 {
@@ -252,10 +270,14 @@
   .hero::after {
     background:
       linear-gradient(to top, var(--ground), transparent 12%),
-      linear-gradient(to bottom, rgb(19 12 38 / 0.9), rgb(19 12 38 / 0.62) 42%, transparent 60%);
+      linear-gradient(to bottom, rgb(9 5 20 / 0.92), rgb(9 5 20 / 0.62) 42%, transparent 60%);
   }
   .hero-copy {
     max-width: none;
+  }
+  /* The scene fills the lower half of the phone screen, so the chips step aside. */
+  .hero-points {
+    display: none;
   }
   .hero p {
     margin: 1rem 0 1.4rem;
