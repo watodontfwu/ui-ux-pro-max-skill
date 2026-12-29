@@ -1,0 +1,121 @@
+import { Plus, Trash2, Volume2 } from 'lucide-react';
+import { useState } from 'react';
+import { freeVoice, newId } from '../engine/script';
+import { VOICES, spokenText } from '../engine/speech';
+import type { Person, Project } from '../engine/types';
+import { auditionVoice } from '../engine/voices';
+import type { UpdateProject } from '../useProject';
+
+const MAX_PEOPLE = 6;
+
+export function PeoplePanel({ project, update }: { project: Project; update: UpdateProject }) {
+  const { people, messages, meId } = project;
+  const [loading, setLoading] = useState<{ id: string; note: string } | null>(null);
+  const [error, setError] = useState('');
+
+  const edit = (id: string, change: Partial<Person>) =>
+    update((p) => ({ people: p.people.map((x) => (x.id === id ? { ...x, ...change } : x)) }));
+
+  const listen = async (person: Person) => {
+    setError('');
+    setLoading({ id: person.id, note: 'Getting the voice ready' });
+    const own = messages.find((m) => m.personId === person.id && spokenText(m.text));
+    try {
+      await auditionVoice(person.voice, own?.text ?? 'Hey, I am on the roof.', (p) => {
+        if (p.stage === 'download') setLoading({ id: person.id, note: `Downloading voices, first time only: ${Math.round(p.percent)}%` });
+      });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setLoading(null);
+  };
+
+  return (
+    <section className="panel people-panel" aria-labelledby="people-heading">
+      <header>
+        <h2 id="people-heading">People and voices</h2>
+        <label className="switch">
+          <input type="checkbox" checked={project.voiceOver} onChange={(e) => update({ voiceOver: e.target.checked })} />
+          <span>Voice-over</span>
+        </label>
+      </header>
+      <ul className="people">
+        {people.map((person, i) => {
+          const speaks = messages.some((m) => m.personId === person.id);
+          const locked = people.length < 3 || speaks || person.id === meId;
+          return (
+            <li key={person.id}>
+              <div className="person-top">
+                <input
+                  type="text"
+                  aria-label={`Name of person ${i + 1}`}
+                  value={person.name}
+                  maxLength={24}
+                  onChange={(e) => edit(person.id, { name: e.target.value })}
+                />
+                <label className="side">
+                  <input type="radio" name="me" checked={person.id === meId} onChange={() => update({ meId: person.id })} />
+                  <span>Phone owner</span>
+                </label>
+                {people.length > 2 && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    disabled={locked}
+                    title={locked ? 'Only people with no messages can be removed' : undefined}
+                    aria-label={`Remove ${person.name}`}
+                    onClick={() => update({ people: people.filter((p) => p.id !== person.id) })}
+                  >
+                    <Trash2 aria-hidden />
+                  </button>
+                )}
+              </div>
+              <div className="person-voice">
+                <select
+                  aria-label={`Voice for ${person.name}`}
+                  value={person.voice}
+                  disabled={!project.voiceOver}
+                  onChange={(e) => edit(person.id, { voice: e.target.value })}
+                >
+                  {VOICES.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Listen to ${person.name}`}
+                  disabled={!project.voiceOver || loading !== null}
+                  onClick={() => listen(person)}
+                >
+                  <Volume2 aria-hidden />
+                </button>
+              </div>
+              {loading?.id === person.id && (
+                <p className="hint" role="status">
+                  {loading.note}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {people.length < MAX_PEOPLE && (
+        <button
+          type="button"
+          className="button quiet wide"
+          onClick={() => update({ people: [...people, { id: newId(), name: `Person ${people.length + 1}`, voice: freeVoice(people) }] })}
+        >
+          <Plus aria-hidden /> Add person
+        </button>
+      )}
+    </section>
+  );
+}
