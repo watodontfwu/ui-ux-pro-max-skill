@@ -23,7 +23,7 @@ export function Hero() {
     <section className="hero">
       <canvas ref={canvas} aria-hidden="true" />
       <div className="hero-copy">
-        <h1>Cut a clip worth stopping for.</h1>
+        <h1>Clip it. Cut it. Post it.</h1>
         <p>
           Pick your footage, drop a text conversation over it and give every person a voice. Export it ready to post on
           TikTok, Instagram or YouTube.
