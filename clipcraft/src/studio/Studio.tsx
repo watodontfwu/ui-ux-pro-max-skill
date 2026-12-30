@@ -1,5 +1,7 @@
 import { Clapperboard } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CouponCard } from '../account/CouponCard';
+import type { AccountState } from '../account/useAccount';
 import { buildTimeline } from '../engine/timeline';
 import { FORMATS, type FormatId, type Project } from '../engine/types';
 import { audioOutput, recordVoices, voiceClip } from '../engine/voices';
@@ -16,7 +18,14 @@ import { Stage, type StageHandle } from './Stage';
 
 type Tab = 'chat' | 'people' | 'look';
 
-export function Studio({ project, update }: { project: Project; update: UpdateProject }) {
+interface Props {
+  project: Project;
+  update: UpdateProject;
+  account: AccountState;
+  onSignIn: () => void;
+}
+
+export function Studio({ project, update, account, onSignIn }: Props) {
   const stage = useRef<StageHandle>(null);
   const [tab, setTab] = useState<Tab>('chat');
   const [exporting, setExporting] = useState(false);
@@ -136,6 +145,7 @@ export function Studio({ project, update }: { project: Project; update: UpdatePr
         <div className="side-panels">
           <LookPanel project={project} update={update} />
           <PeoplePanel project={project} update={update} />
+          <CouponCard user={account.user} onSignIn={onSignIn} onSignOut={() => void account.signOut()} />
         </div>
       </main>
 

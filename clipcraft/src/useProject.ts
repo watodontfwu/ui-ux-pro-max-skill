@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CLIPS } from './engine/clips';
 import { SAMPLE_PROJECT } from './engine/sample';
+import { voiceFor } from './engine/speech';
 import type { Project } from './engine/types';
 
 const KEY = 'clipcraft-project';
@@ -10,7 +11,12 @@ function load(): Project {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Project | null;
     if (saved?.people?.length && Array.isArray(saved.messages)) {
       const project = { ...SAMPLE_PROJECT, ...saved };
-      return CLIPS.some((c) => c.id === project.clipId) ? project : { ...project, clipId: CLIPS[0].id };
+      return {
+        ...project,
+        // A project saved when there were ten voices keeps one of the three.
+        people: project.people.map((person) => ({ ...person, voice: voiceFor(person.voice) })),
+        clipId: CLIPS.some((c) => c.id === project.clipId) ? project.clipId : CLIPS[0].id,
+      };
     }
   } catch {
     // Unreadable save: start from the sample.

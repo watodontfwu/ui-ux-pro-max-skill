@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PLANS, VIDEO_COST } from '../payments/plans';
 import { SAMPLE_PROJECT, SAMPLE_SCRIPT } from './sample';
 import { parseScript, toScript } from './script';
-import { PACE, delivery, spokenText } from './speech';
+import { PACE, VOICES, delivery, spokenText, voiceFor } from './speech';
 import { buildTimeline } from './timeline';
 import { joinParts, pauseAfter, phrases, wavBlob } from './voiceAssembly';
 
@@ -20,7 +20,7 @@ describe('parseScript', () => {
   it('puts "Me" on my side and keeps the voice of people already there', () => {
     const parsed = parseScript('Mia: hi\nMe: hello', { people: SAMPLE_PROJECT.people, meId: 'mia' })!;
     expect(parsed.meId).toBe('me');
-    expect(parsed.people[0].voice).toBe('af_heart');
+    expect(parsed.people[0].voice).toBe('af_bella');
   });
 
   it('does not mistake times and links for names', () => {
@@ -50,6 +50,33 @@ describe('speech', () => {
   it('changes delivery with the message', () => {
     expect(delivery('GET DOWN').speed).toBeGreaterThan(delivery('get down').speed);
     expect(delivery('fine...').speed).toBeLessThan(delivery('fine').speed);
+  });
+
+  it('offers three voices: a woman, a man and an Indian man', () => {
+    expect(VOICES.map((v) => v.id)).toEqual(['af_bella', 'am_fenrir', 'hm_omega']);
+    expect(VOICES[0].label).toMatch(/woman/i);
+    expect(VOICES[1].label).toMatch(/man/i);
+    expect(VOICES[2].label).toMatch(/indian/i);
+  });
+
+  it('moves a voice saved before there were three onto one of them', () => {
+    expect(voiceFor('af_heart')).toBe('af_bella');
+    expect(voiceFor('bf_emma')).toBe('af_bella');
+    expect(voiceFor('am_michael')).toBe('am_fenrir');
+    expect(voiceFor('bm_george')).toBe('am_fenrir');
+    expect(voiceFor('hm_psi')).toBe('hm_omega');
+    expect(voiceFor('hm_omega')).toBe('hm_omega');
+  });
+
+  it('pushes an exclamation or a question instead of reading it flat', () => {
+    const flat = delivery('that was close');
+    const shout = delivery('that was close!');
+    const question = delivery('was that close?');
+    expect(shout.gain).toBeGreaterThan(flat.gain);
+    expect(shout.pitch).toBeGreaterThan(flat.pitch);
+    expect(shout.speed).toBeGreaterThan(flat.speed);
+    expect(question.gain).toBeGreaterThan(flat.gain);
+    expect(question.pitch).toBeGreaterThan(flat.pitch);
   });
 
   it('reads every line at a conversational pace', () => {
@@ -143,6 +170,20 @@ describe('voices', () => {
     const second = Math.round((0.08 + 0.5 + pauseAfter('hi')) * rate);
     expect(joined[second]).toBe(0);
     expect(joined[second + Math.round(0.02 * rate)]).toBeCloseTo(0.92, 4);
+  });
+
+  it('makes an emphasised phrase stand out from the one before it', () => {
+    const joined = joinParts(
+      [
+        { samples: tone(0.5), text: 'and then' },
+        { samples: tone(0.5), text: 'he jumped!', gain: 1.3, pitch: 1.05 },
+      ],
+      rate,
+    );
+    const plain = joined[Math.round(0.3 * rate)];
+    const excited = joined[Math.round((0.08 + 0.5 + pauseAfter('and then') + 0.2) * rate)];
+    expect(plain).toBeGreaterThan(0);
+    expect(excited).toBeGreaterThan(plain + 0.1);
   });
 
   it('trims the silence the model leaves around a phrase so phrases do not drag apart', () => {

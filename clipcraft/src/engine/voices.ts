@@ -1,4 +1,4 @@
-import { delivery, spokenText } from './speech';
+import { spokenText } from './speech';
 import type { Message, Project } from './types';
 import { joinLines, wavBlob } from './voiceAssembly';
 import type { VoiceReply, VoiceRequest } from './voice.worker';
@@ -48,7 +48,7 @@ function trimmed(samples: Float32Array<ArrayBuffer>, sampleRate: number): AudioB
   return buffer;
 }
 
-const keyOf = (voice: string, text: string) => `${voice}|${delivery(text).speed}|${spokenText(text)}`;
+const keyOf = (voice: string, text: string) => `${voice}|${spokenText(text)}`;
 
 async function record(voice: string, text: string): Promise<AudioBuffer> {
   const key = keyOf(voice, text);
@@ -57,7 +57,7 @@ async function record(voice: string, text: string): Promise<AudioBuffer> {
   const buffer = await new Promise<AudioBuffer>((resolve, reject) => {
     const id = nextId++;
     waiting.set(id, { resolve, reject });
-    getWorker().postMessage({ id, text: spokenText(text), voice, speed: delivery(text).speed } satisfies VoiceRequest);
+    getWorker().postMessage({ id, text: spokenText(text), voice } satisfies VoiceRequest);
   });
   recorded.set(key, buffer);
   return buffer;

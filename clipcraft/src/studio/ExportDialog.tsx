@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { FORMATS, type Project } from '../engine/types';
+import { FORMATS, QUALITIES, type Project } from '../engine/types';
 import { recordVoices, type VoiceProgress } from '../engine/voices';
 
 interface Props {
@@ -26,7 +26,7 @@ export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Pro
   const [attempt, setAttempt] = useState(0);
   const job = useRef({ project, onVoicesRecorded, onMade });
   const charged = useRef(false);
-  const fileName = `clipcraft-${project.format}.mp4`;
+  const fileName = `clipcraft-${project.format}-${project.quality}.mp4`;
 
   useEffect(() => dialog.current?.showModal(), []);
 
@@ -69,7 +69,11 @@ export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Pro
   return (
     <dialog ref={dialog} className="export-dialog" onClose={onClose} aria-labelledby="export-heading">
       <h2 id="export-heading">
-        {error ? "The video wasn't made" : url ? 'Your video is ready' : `Exporting for ${FORMATS[project.format].label}`}
+        {error
+          ? "The video wasn't made"
+          : url
+            ? 'Your video is ready'
+            : `Exporting for ${FORMATS[project.format].label} at ${QUALITIES[project.quality].label}`}
       </h2>
       {error ? (
         <p className="error" role="alert">
@@ -78,7 +82,9 @@ export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Pro
       ) : url ? (
         <>
           <video src={url} controls playsInline style={{ aspectRatio: FORMATS[project.format].width / FORMATS[project.format].height }} />
-          <p className="hint">It was saved to your downloads as {fileName}. Upload it from there.</p>
+          <p className="hint">
+            It was saved to your downloads as {fileName} ({QUALITIES[project.quality].label}). Upload it from there.
+          </p>
         </>
       ) : (
         <>

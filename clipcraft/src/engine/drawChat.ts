@@ -490,6 +490,9 @@ export function drawChat(ctx: Ctx, project: Project, timeline: Timeline, t: numb
 }
 
 /** Draws one finished video frame: the footage cropped to fill, then the chat. */
+/** Draws a backdrop that is painted rather than filmed, for the same time `t`. */
+export type BackgroundScene = (ctx: Ctx, t: number, W: number, H: number) => void;
+
 export function drawFrame(
   ctx: Ctx,
   background: { image: CanvasImageSource; width: number; height: number } | null,
@@ -498,10 +501,13 @@ export function drawFrame(
   t: number,
   W: number,
   H: number,
+  scene?: BackgroundScene,
 ) {
   ctx.fillStyle = '#1c1336';
   ctx.fillRect(0, 0, W, H);
-  if (background) {
+  if (scene) {
+    scene(ctx, t, W, H);
+  } else if (background) {
     const scale = Math.max(W / background.width, H / background.height);
     const w = background.width * scale;
     const h = background.height * scale;

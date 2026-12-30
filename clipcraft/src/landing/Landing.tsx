@@ -6,11 +6,14 @@ import { Questions } from './Questions';
 import { Rooftops } from './Rooftops';
 import { ScriptDemo } from './ScriptDemo';
 
-export function Landing({ update }: { update: UpdateProject }) {
+export function Landing({ update, onSignIn }: { update: UpdateProject; onSignIn: () => void }) {
   return (
     <div className="landing">
       <header className="landing-bar">
         <img src="/brand/logo.webp" alt="ClipCraft: create, edit, share" width={948} height={238} />
+        <button type="button" className="text-button" onClick={onSignIn}>
+          Sign in
+        </button>
         <a className="button quiet" href="#studio">
           Open studio
         </a>
@@ -25,15 +28,15 @@ export function Landing({ update }: { update: UpdateProject }) {
       <footer>
         <p>
           Footage from Pexels:{' '}
-          {CLIPS.map((clip, i) => (
+          {CLIPS.filter((clip) => clip.source).map((clip, i) => (
             <span key={clip.id}>
               {i > 0 && ', '}
               <a href={clip.source}>{clip.title}</a>
             </span>
           ))}
-          .
+          . The blocky parkour backdrops and the music are made by ClipCraft.
         </p>
-        <p>ClipCraft is not affiliated with Apple or Snap.</p>
+        <p>ClipCraft is not affiliated with Apple, Snap or Mojang.</p>
       </footer>
     </div>
   );

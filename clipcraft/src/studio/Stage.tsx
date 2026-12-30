@@ -1,9 +1,10 @@
 import { Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Backdrop, chatFontsReady } from '../engine/backdrop';
+import { sceneFor } from '../engine/clips';
 import { drawFrame } from '../engine/drawChat';
 import { loadPhotos } from '../engine/photos';
-import { scheduleVoices } from '../engine/soundtrack';
+import { scheduleMusic, scheduleVoices } from '../engine/soundtrack';
 import type { Timeline } from '../engine/timeline';
 import { FORMATS, type Project } from '../engine/types';
 import { audioOutput } from '../engine/voices';
@@ -45,7 +46,7 @@ export function Stage({ ref, project, timeline, onPlay, busy }: Props) {
     const size = FORMATS[p.format];
     const scale = ctx.canvas.width / size.width;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawFrame(ctx, backdrop.current?.frame ?? null, p, tl, t, size.width, size.height);
+    drawFrame(ctx, backdrop.current?.frame ?? null, p, tl, t, size.width, size.height, sceneFor(p.clipId));
   }, []);
 
   useEffect(() => {
@@ -76,6 +77,7 @@ export function Stage({ ref, project, timeline, onPlay, busy }: Props) {
     const from = latest.current.time >= tl.duration - 0.05 ? 0 : latest.current.time;
     const startAt = context.currentTime + 0.06;
     const stopVoices = scheduleVoices(context, p, tl, from, startAt);
+    const stopMusic = scheduleMusic(context, p, from, startAt);
     backdrop.current?.seek(from);
     backdrop.current?.play();
     let raf = 0;
@@ -93,6 +95,7 @@ export function Stage({ ref, project, timeline, onPlay, busy }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       stopVoices();
+      stopMusic();
       backdrop.current?.pause();
     };
   }, [playing]);

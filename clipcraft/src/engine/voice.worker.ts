@@ -1,11 +1,11 @@
 import { KokoroTTS } from 'kokoro-js';
-import { joinParts, phrases } from './voiceAssembly';
+import { delivery } from './speech';
+import { joinParts, phrases, type SpokenPart } from './voiceAssembly';
 
 export interface VoiceRequest {
   id: number;
   text: string;
   voice: string;
-  speed: number;
 }
 
 export type VoiceReply =
@@ -33,14 +33,17 @@ function loadModel() {
   return model;
 }
 
-async function speak({ id, text, voice, speed }: VoiceRequest) {
+async function speak({ id, text, voice }: VoiceRequest) {
   try {
     const tts = await loadModel();
-    const parts: { samples: Float32Array; text: string }[] = [];
+    const parts: SpokenPart[] = [];
     let sampleRate = 24000;
     for (const phrase of phrases(text)) {
+      // Each phrase is read at the pace and emphasis its own punctuation asks for, so a
+      // shouted line lifts instead of being read flat.
+      const { speed, gain, pitch } = delivery(phrase);
       const audio = await tts.generate(phrase, { voice: voice as GenerateOptions['voice'], speed });
-      parts.push({ samples: audio.audio, text: phrase });
+      parts.push({ samples: audio.audio, text: phrase, gain, pitch });
       sampleRate = audio.sampling_rate;
     }
     // Phrase by phrase, each with its own intonation and a pause after it, so the line flows

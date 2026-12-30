@@ -11,10 +11,17 @@ const variants: Record<PlanId, string | undefined> = {
 /** True when the shop and a product variant for every plan are configured. */
 export const shopifyReady = Boolean(domain) && PLANS.every((plan) => Boolean(variants[plan.id]));
 
+/** The signed-in account's 10% code, applied to the checkout when there is one. */
+let coupon = '';
+
+export function setCoupon(code: string | null | undefined) {
+  coupon = code ?? '';
+}
+
 /**
  * The Shopify checkout for one plan. Cart permalinks need no API token, so the
  * static site can send people straight to the shop; Shopify returns them here
- * with the plan they paid for.
+ * with the plan they paid for. A signed-in account's 10% code rides along.
  */
 export function checkoutUrl(planId: PlanId): string | null {
   const variant = variants[planId];
@@ -22,5 +29,6 @@ export function checkoutUrl(planId: PlanId): string | null {
   const back = new URL(window.location.origin + window.location.pathname);
   back.searchParams.set('credits', planId);
   back.hash = '';
-  return `https://${domain}/cart/${variant}:1?return_url=${encodeURIComponent(back.toString())}`;
+  const discount = coupon ? `discount=${encodeURIComponent(coupon)}&` : '';
+  return `https://${domain}/cart/${variant}:1?${discount}return_url=${encodeURIComponent(back.toString())}`;
 }

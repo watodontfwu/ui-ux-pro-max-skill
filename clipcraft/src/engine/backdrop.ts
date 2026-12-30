@@ -1,4 +1,4 @@
-import { clipPoster, clipVideo } from './clips';
+import { clipById, clipPoster, clipVideo } from './clips';
 
 /** Rooftop footage for on-screen previews: shows the still until the video can play. */
 export class Backdrop {
@@ -19,6 +19,12 @@ export class Backdrop {
   load(clipId: string) {
     if (clipId === this.clipId) return;
     this.clipId = clipId;
+    if (clipById(clipId)?.kind !== 'video') {
+      // Painted backdrops are drawn by the stage, so there is no file to fetch.
+      this.poster.removeAttribute('src');
+      this.video.removeAttribute('src');
+      return;
+    }
     this.poster.src = clipPoster(clipId);
     this.video.src = clipVideo(clipId);
   }

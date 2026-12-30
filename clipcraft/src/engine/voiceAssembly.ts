@@ -72,6 +72,20 @@ function tightened(samples: Float32Array, sampleRate: number): Float32Array {
   return end > start ? samples.slice(start, end) : samples;
 }
 
+/** Resamples a phrase, so an excited one can be a touch brighter (or a flat one duller). */
+function pitched(samples: Float32Array, factor: number): Float32Array {
+  const length = Math.max(1, Math.round(samples.length / factor));
+  const out = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    const at = i * factor;
+    const low = Math.floor(at);
+    const high = Math.min(samples.length - 1, low + 1);
+    const mix = at - low;
+    out[i] = samples[low] * (1 - mix) + samples[high] * mix;
+  }
+  return out;
+}
+
 /** Fades a phrase in and out so it starts and stops cleanly against the silence around it. */
 function faded(samples: Float32Array, sampleRate: number): Float32Array {
   const out = samples.slice();
@@ -95,10 +109,27 @@ function levelled(samples: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer>
   return samples;
 }
 
+/** One spoken phrase, with the emphasis it was written with. */
+export interface SpokenPart {
+  samples: Float32Array;
+  text: string;
+  /** Emphasis, applied before the line is levelled so a shouted phrase stands out. */
+  gain?: number;
+  /** Resampling factor, so an excited phrase sits a little brighter. */
+  pitch?: number;
+}
+
 /** Joins the per-phrase clips into one line, with a pause that follows each phrase's punctuation. */
-export function joinParts(parts: { samples: Float32Array; text: string }[], sampleRate: number): Float32Array<ArrayBuffer> {
+export function joinParts(parts: SpokenPart[], sampleRate: number): Float32Array<ArrayBuffer> {
   // Each phrase's own lead and trail silence would otherwise stack up between them.
-  const pieces = parts.map((part) => faded(tightened(part.samples, sampleRate), sampleRate));
+  const pieces = parts.map((part) => {
+    const body = part.pitch && part.pitch !== 1 ? pitched(part.samples, part.pitch) : part.samples;
+    const trimmed = tightened(body, sampleRate);
+    const gain = part.gain ?? 1;
+    const shaped = gain === 1 ? trimmed : trimmed.slice();
+    if (gain !== 1) for (let i = 0; i < shaped.length; i++) shaped[i] *= gain;
+    return faded(shaped, sampleRate);
+  });
   const gaps = parts.map((part, i) => (i === parts.length - 1 ? 0 : Math.round(pauseAfter(part.text) * sampleRate)));
   const body = pieces.reduce((n, piece) => n + piece.length, 0) + gaps.reduce((n, gap) => n + gap, 0);
   const head = Math.round(HEAD * sampleRate);

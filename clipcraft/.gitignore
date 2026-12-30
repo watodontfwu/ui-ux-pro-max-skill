@@ -1,2 +1,5 @@
 node_modules
 dist
+
+# Accounts the API writes when it runs locally
+server/data/

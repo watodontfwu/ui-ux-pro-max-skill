@@ -14,14 +14,17 @@ const lines = SAMPLE_SCRIPT.split('\n').map((line) => line.split(': '));
 export const SAMPLE_PROJECT: Project = {
   clipId: 'rooftop-pov',
   format: 'tiktok',
+  quality: 'hd',
   app: 'imessage',
   theme: 'light',
   textSize: TEXT_SIZE.default,
   voiceOver: true,
+  music: 'none',
+  musicVolume: 1,
   meId: 'me',
   people: [
-    { id: 'me', name: 'Me', voice: 'am_michael' },
-    { id: 'mia', name: 'Mia', voice: 'af_heart' },
+    { id: 'me', name: 'Me', voice: 'am_fenrir' },
+    { id: 'mia', name: 'Mia', voice: 'af_bella' },
   ],
   messages: lines.map(([name, text], i) => ({ id: `sample-${i}`, personId: name.toLowerCase(), text })),
 };
