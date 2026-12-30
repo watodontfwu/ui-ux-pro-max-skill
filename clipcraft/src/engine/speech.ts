@@ -65,13 +65,20 @@ export function spokenText(text: string): string {
 }
 
 /**
- * How a line is said. Speech stays close to normal pace: big speed jumps are what make
- * a generated voice sound synthetic, so shouting is only a touch quicker and louder.
+ * The pace every line starts from. Kokoro's own pace is a touch brisk for a chat: reading a
+ * little slower leaves the model room for its pitch contour, which is what makes a line sound
+ * spoken rather than recited. Big speed jumps are what make a voice sound synthetic, so the
+ * moods below only nudge it.
  */
+export const PACE = 0.94;
+
+/** How a line is said: a conversational pace, nudged by how it is written. */
 export function delivery(text: string): { speed: number; gain: number } {
   const letters = text.replace(/[^\p{L}]/gu, '');
   const shouting = letters.length > 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
-  if (shouting || /!{2,}/.test(text)) return { speed: 1.05, gain: 1.15 };
-  if (/(\.{3}|…)\s*$/.test(text)) return { speed: 0.96, gain: 0.85 };
-  return { speed: 1, gain: 1 };
+  if (shouting || /!{2,}/.test(text)) return { speed: PACE * 1.08, gain: 1.12 };
+  if (/(\.{3}|…)\s*$/.test(text)) return { speed: PACE * 0.93, gain: 0.85 };
+  // A question is asked a little slower so it lifts at the end instead of rushing off it.
+  if (/\?\s*$/.test(text)) return { speed: PACE * 0.97, gain: 1 };
+  return { speed: PACE, gain: 1 };
 }

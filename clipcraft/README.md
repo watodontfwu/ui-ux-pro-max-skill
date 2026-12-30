@@ -22,10 +22,17 @@ npm run build      # static site in dist/
 
 ## Voices
 
-Each person's lines are spoken by the Kokoro model. A line is spoken sentence by sentence and joined with a short pause,
-so it flows instead of clipping, and the line keeps a breath at both ends; the timeline then waits for the whole line plus
-a gap before the next message. The Voices tab can play a person's voice back and download everything they say as one WAV
-file (`src/engine/voiceAssembly.ts` writes it).
+Each person's lines are spoken by the Kokoro model at a conversational pace (`PACE` in `src/engine/speech.ts`, 0.94): a
+little slower than the model's default leaves room for its pitch contour, and shouting, questions and a trailing-off line
+only nudge it, because big speed jumps are what make a voice sound synthetic.
+
+A message is cut into the phrases the model reads one by one (`phrases` in `src/engine/voiceAssembly.ts`), at its own
+commas and full stops, so each phrase gets an intonation contour of its own instead of a long run-on line being read flat.
+Each phrase's own lead and trail silence is trimmed back and faded, and a pause that follows its punctuation (a question
+lands longer than a comma) is inserted between phrases, so the line flows without dragging or clicking. The whole line
+keeps a breath at both ends, and the timeline then waits for the whole line plus a gap before the next message, so a line
+is never talked over. The Voices tab can play a person's voice back and download everything they say as one WAV file
+(`joinLines` writes it).
 
 ## Pictures in messages
 

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { PLANS, VIDEO_COST } from '../payments/plans';
 import { SAMPLE_PROJECT, SAMPLE_SCRIPT } from './sample';
 import { parseScript, toScript } from './script';
-import { delivery, spokenText } from './speech';
+import { PACE, delivery, spokenText } from './speech';
 import { buildTimeline } from './timeline';
-import { joinParts, pauseAfter, wavBlob } from './voiceAssembly';
+import { joinParts, pauseAfter, phrases, wavBlob } from './voiceAssembly';
 
 const nobody = { people: [], meId: '' };
 
@@ -50,6 +50,14 @@ describe('speech', () => {
   it('changes delivery with the message', () => {
     expect(delivery('GET DOWN').speed).toBeGreaterThan(delivery('get down').speed);
     expect(delivery('fine...').speed).toBeLessThan(delivery('fine').speed);
+  });
+
+  it('reads every line at a conversational pace', () => {
+    expect(PACE).toBeLessThan(1);
+    expect(delivery('hey did you see this').speed).toBeCloseTo(PACE);
+    // A question lifts at the end, so it is asked a touch slower than a statement.
+    expect(delivery('you coming?').speed).toBeLessThan(PACE);
+    expect(delivery('you coming?').speed).toBeGreaterThan(delivery('fine...').speed);
   });
 });
 
@@ -100,7 +108,49 @@ describe('voices', () => {
 
   it('pauses longer after a full stop than after a comma', () => {
     expect(pauseAfter('done.')).toBeGreaterThan(pauseAfter('done,'));
-    expect(pauseAfter('and then')).toBeGreaterThan(0);
+    expect(pauseAfter('done,')).toBeGreaterThan(pauseAfter('and then'));
+    expect(pauseAfter('you coming?')).toBeGreaterThan(pauseAfter('done.'));
+  });
+
+  it('speaks a run-on message in phrases cut at its own punctuation', () => {
+    expect(phrases('so i was on the roof, and the guy just jumped, i could not believe it')).toEqual([
+      'so i was on the roof, and the guy just jumped,',
+      'i could not believe it',
+    ]);
+  });
+
+  it('keeps a short opener in the same breath as the phrase after it', () => {
+    expect(phrases('yeah, did you see this?')).toEqual(['yeah, did you see this?']);
+    expect(phrases('hey there. what is up?')).toEqual(['hey there.', 'what is up?']);
+  });
+
+  it('cuts a phrase the model cannot read in one go at a word boundary', () => {
+    const long = Array.from({ length: 90 }, () => 'roof').join(' ');
+    const cut = phrases(long);
+    expect(cut.length).toBeGreaterThan(1);
+    cut.forEach((part) => expect(part.length).toBeLessThanOrEqual(220));
+    expect(cut.join(' ')).toBe(long);
+  });
+
+  it('fades each phrase in so the joins do not click', () => {
+    const joined = joinParts(
+      [
+        { samples: tone(0.5), text: 'hi' },
+        { samples: tone(0.5), text: 'there' },
+      ],
+      rate,
+    );
+    const second = Math.round((0.08 + 0.5 + pauseAfter('hi')) * rate);
+    expect(joined[second]).toBe(0);
+    expect(joined[second + Math.round(0.02 * rate)]).toBeCloseTo(0.92, 4);
+  });
+
+  it('trims the silence the model leaves around a phrase so phrases do not drag apart', () => {
+    const quiet = new Float32Array(rate);
+    quiet.set(tone(0.5), Math.round(0.25 * rate));
+    const joined = joinParts([{ samples: quiet, text: 'hi' }], rate);
+    // 0.08 head + 0.5 of sound + 0.03 kept at each end + 0.3 tail
+    expect(joined.length).toBeCloseTo(0.94 * rate, -1);
   });
 
   it('writes a normal WAV file', async () => {
