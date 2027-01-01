@@ -91,6 +91,7 @@ export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Pro
           <progress max={1} value={fraction} aria-label={note} />
           <p role="status">{note}</p>
           <p className="hint">Keep this tab open until it finishes.</p>
+          <p className="hint">A browser can’t record its own voice, so the saved file is spoken by ClipCraft’s built-in voice.</p>
         </>
       )}
       <div className="dialog-actions">

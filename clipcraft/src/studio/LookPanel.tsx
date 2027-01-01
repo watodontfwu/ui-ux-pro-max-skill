@@ -1,24 +1,12 @@
-import { useEffect, useRef } from 'react';
-import { CLIPS, clipPoster, type Clip } from '../engine/clips';
+import { CLIPS, clipPoster } from '../engine/clips';
 import { MUSIC_TRACKS } from '../engine/music';
-import { drawParkour } from '../engine/parkour';
 import { QUALITIES, TEXT_SIZE, type Project, type QualityId } from '../engine/types';
 import { Segmented } from '../Segmented';
 import type { UpdateProject } from '../useProject';
 
-/** The still in the backdrop picker: filmed footage's poster, or the painted scene itself. */
-function ClipStill({ clip }: { clip: Clip }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const element = canvas.current;
-    const ctx = element?.getContext('2d');
-    if (element && ctx && clip.variant) drawParkour(ctx, clip.variant, 1.4, element.width, element.height);
-  }, [clip.variant]);
-  return clip.kind === 'video' ? (
-    <img src={clipPoster(clip.id)} alt="" width={360} height={640} loading="lazy" />
-  ) : (
-    <canvas ref={canvas} width={180} height={320} aria-hidden />
-  );
+/** The still in the backdrop picker, which is also the first frame of the clip. */
+function ClipStill({ id }: { id: string }) {
+  return <img src={clipPoster(id)} alt="" width={360} height={640} loading="lazy" />;
 }
 
 export function LookPanel({ project, update }: { project: Project; update: UpdateProject }) {
@@ -96,12 +84,12 @@ export function LookPanel({ project, update }: { project: Project; update: Updat
       </label>
       <fieldset className="field">
         <legend className="field-label">Background footage</legend>
-        <p className="hint">Every backdrop is a one-minute cut of several shots, or a blocky parkour world we paint ourselves.</p>
+        <p className="hint">Every backdrop is a one-minute cut of several shots, filmed or sent in.</p>
         <div className="clips">
           {CLIPS.map((clip) => (
             <label key={clip.id} className="clip">
               <input type="radio" name="clip" checked={clip.id === project.clipId} onChange={() => update({ clipId: clip.id })} />
-              <ClipStill clip={clip} />
+              <ClipStill id={clip.id} />
               <span>{clip.title}</span>
             </label>
           ))}

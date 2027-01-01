@@ -29,7 +29,7 @@ export function Rooftops({ update }: { update: UpdateProject }) {
   return (
     <section className="rooftops" aria-labelledby="rooftops-heading">
       <div className="rooftops-copy">
-        <h2 id="rooftops-heading">Ten backdrops, ready to clip</h2>
+        <h2 id="rooftops-heading">{count} backdrops, ready to clip</h2>
         <p>Real footage, cut for upright and wide screens. Spin the ring, pick one and start cutting.</p>
       </div>
       <div className="ring-view" ref={ring}>

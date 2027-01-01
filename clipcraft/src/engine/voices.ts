@@ -2,6 +2,7 @@ import { spokenText } from './speech';
 import type { Message, Project } from './types';
 import { joinLines, wavBlob } from './voiceAssembly';
 import type { VoiceReply, VoiceRequest } from './voice.worker';
+import { hasBrowserVoices, speakLine } from './webVoice';
 
 /** What the voice-over is busy with, for progress messages. */
 export type VoiceProgress = { stage: 'download'; percent: number } | { stage: 'record'; done: number; total: number };
@@ -123,6 +124,11 @@ export async function downloadVoice(project: Project, personId: string, onProgre
 let sampleSource: AudioBufferSourceNode | null = null;
 /** Says a line in one voice, so people can hear it before choosing. */
 export async function auditionVoice(voice: string, line: string, onProgress: (p: VoiceProgress) => void) {
+  // The device speaks its own voices straight away, with nothing to download.
+  if (hasBrowserVoices()) {
+    speakLine(line, voice);
+    return;
+  }
   const context = audioOutput();
   onDownload = (percent) => onProgress({ stage: 'download', percent });
   const buffer = await record(voice, line);

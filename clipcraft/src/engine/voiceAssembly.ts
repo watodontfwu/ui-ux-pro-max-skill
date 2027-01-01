@@ -8,9 +8,6 @@ const FADE = 0.008;
 /** The model reads a limited length at once. */
 const MAX_PHRASE = 220;
 
-/** Shorter than this, a clause is said in the same breath as the one after it. */
-const MIN_PHRASE = 24;
-
 /** A pause after a phrase, in seconds. Its length follows the punctuation, the way a breath does. */
 export function pauseAfter(text: string): number {
   const line = text.trim();
@@ -24,28 +21,16 @@ export function pauseAfter(text: string): number {
 }
 
 /**
- * Cuts a message into the phrases the model speaks one by one. The model gives each phrase
- * one intonation contour, so a long run-on message is read with the shape of speech instead
- * of flat. Clauses too short to carry a contour of their own join their neighbour.
+ * The pieces the model reads. A message is handed over whole, so the model shapes it as one
+ * sentence with its own intonation instead of being stopped at every comma; only a message
+ * longer than the model can read at once is cut.
  */
 export function phrases(text: string): string[] {
-  const clauses: string[] = [];
-  for (const sentence of text.match(/[^.!?…]+[.!?…]*\s*|[.!?…]+/g) ?? [text]) {
-    for (const clause of sentence.match(/[^,;:—–-]+[,;:—–-]*\s*|[^,;:—–-]+/g) ?? [sentence]) {
-      const piece = clause.trim();
-      if (piece) clauses.push(piece);
-    }
-  }
-  const out: string[] = [];
-  for (const piece of clauses) {
-    const last = out[out.length - 1];
-    if (last !== undefined && last.length < MIN_PHRASE && !/[.!?…]$/.test(last)) out[out.length - 1] = `${last} ${piece}`;
-    else out.push(piece);
-  }
-  return out.flatMap(splitLong);
+  const whole = text.replace(/\s+/g, ' ').trim();
+  return whole ? splitLong(whole) : [];
 }
 
-/** A phrase longer than the model can read in one go is cut at a word boundary. */
+/** A message longer than the model can read in one go is cut at a word boundary. */
 function splitLong(text: string): string[] {
   if (text.length <= MAX_PHRASE) return [text];
   const out: string[] = [];

@@ -4,6 +4,7 @@ import { freeVoice, newId } from '../engine/script';
 import { VOICES, spokenText } from '../engine/speech';
 import type { Person, Project } from '../engine/types';
 import { auditionVoice, downloadVoice } from '../engine/voices';
+import { hasBrowserVoices } from '../engine/webVoice';
 import type { UpdateProject } from '../useProject';
 
 const MAX_PEOPLE = 6;
@@ -66,6 +67,11 @@ export function PeoplePanel({ project, update }: { project: Project; update: Upd
           <span>Voice-over</span>
         </label>
       </header>
+      <p className="hint">
+        {hasBrowserVoices()
+          ? 'Each person is read by your device’s own voice, so the chat sounds like someone talking.'
+          : 'This browser has no voices installed, so ClipCraft uses its built-in voice.'}
+      </p>
       <ul className="people">
         {people.map((person, i) => {
           const speaks = messages.some((m) => m.personId === person.id);

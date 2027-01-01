@@ -15,8 +15,10 @@ npm run build      # static site in dist/
 ## How a video is made
 
 - `src/engine/script.ts` reads `Name: message` scripts.
-- `src/engine/voices.ts` records each line with the [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
-  speech model in a web worker. The model (about 90 MB) downloads from Hugging Face on first use and is then cached.
+- `src/engine/webVoice.ts` speaks the chat with the device's own voices through the Web Speech API, as the video plays.
+- `src/engine/voices.ts` records the lines for the saved file with the
+  [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) speech model in a web worker. The model (about
+  90 MB) downloads from Hugging Face on first use and is then cached.
 - `src/engine/timeline.ts` schedules typing, messages and voices.
 - `src/engine/drawChat.ts` draws one frame. The preview, the home page and the export all use it, so they match.
 - `src/engine/exportVideo.ts` encodes the MP4 (H.264 and AAC) with WebCodecs, at the quality chosen in the Look panel.
@@ -24,21 +26,22 @@ npm run build      # static site in dist/
 ## Voices
 
 There are three voices (`VOICES` in `src/engine/speech.ts`): a bright young woman, a confident man, and Raj, an Indian
-man. They are Kokoro's `af_bella`, `am_fenrir` and `hm_omega`. A project saved before there were three keeps its people
-but moves each onto the nearest of them (`voiceFor`).
+man. A project saved before there were three keeps its people but moves each onto the nearest of them (`voiceFor`).
 
-Lines are read at a conversational pace (`PACE`, 0.97) and every phrase is shaped by its own punctuation: an exclamation
-is read faster, louder and a touch brighter, a question lifts a little, a shouted word or `!!` lifts more, and a
-trailing-off line drops back (`delivery`). The emphasis is baked into the phrase before the line is levelled, so a shout
-stands out from the sentence before it without clipping.
+In the studio they are spoken by the device itself, through the Web Speech API (`src/engine/webVoice.ts`): each ClipCraft
+voice is matched to the best English voice the browser offers (`systemVoice`), the whole message goes in as one utterance
+so it is read as a sentence, and the punctuation sets its pace and level (`delivery`). That is what plays when you press
+Play and when you press Listen on a person, with nothing to download first. A browser with no voices installed at all (a
+bare Linux Chrome) reports an empty list, and then the built-in engine records the lines instead, so the chat still
+speaks.
 
-A message is cut into the phrases the model reads one by one (`phrases` in `src/engine/voiceAssembly.ts`), at its own
-commas and full stops, so each phrase gets an intonation contour of its own instead of a long run-on line being read flat.
-Each phrase's own lead and trail silence is trimmed back and faded, and a pause that follows its punctuation (a question
-lands longer than a comma) is inserted between phrases, so the line flows without dragging or clicking. The whole line
-keeps a breath at both ends, and the timeline then waits for the whole line plus a gap before the next message, so a line
-is never talked over. The Voices tab can play a person's voice back and download everything they say as one WAV file
-(`joinLines` writes it).
+A browser cannot record its own speech, so the **saved file** is spoken by the built-in engine: `phrases` in
+`src/engine/voiceAssembly.ts` cuts a message into whole sentences (commas do not stop it), the model reads each sentence
+in one go, and only a fragment too short to carry a sentence of its own is joined to the one after it. Each sentence's
+lead and trail silence is trimmed back and faded, a pause that follows its punctuation sits between them, and the
+timeline then waits for the whole line plus a gap before the next message, so a line is never talked over. The Voices tab
+can play a person's voice back and download everything they say as one WAV file (`joinLines` writes it); both of those use
+the built-in engine too, since they need a file.
 
 ## Background music
 
@@ -101,8 +104,7 @@ Each filmed file in `public/clips` is a one-minute compilation: six shots of rou
 rooftop backdrops are built from the same ten Pexels videos, so a backdrop lists the source page of its opening shot while
 the footer credits all of them.
 
-The five blocky parkour backdrops are not footage at all: `src/engine/parkour.ts` paints them frame by frame from the
-video's own time, so they are ours, they never run out, and they fill a 4K frame as crisply as a 1080p one. Each variant
-has its own palette, skyline and scroll speed, and every layer moves a whole number of slots per eight-second loop, so the
-loop is seamless. To add one, add an entry to `PARKOUR_VARIANTS`; it appears in the Look panel and the export picks it up
-with no other change.
+The blocky parkour backdrop is `parkour-game`, a Minecraft parkour gameplay clip that was sent in for ClipCraft and cut
+the same way as the rooftop runs (a minute, 864×1536, 30 fps, no audio). To add another backdrop, drop `<id>.mp4` and
+`<id>.webp` into `public/clips` and add an entry to `CLIPS` in `src/engine/clips.ts`; the Look panel, the home page ring
+and the export all pick it up.

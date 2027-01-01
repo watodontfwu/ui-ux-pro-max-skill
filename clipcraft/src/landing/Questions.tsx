@@ -26,12 +26,12 @@ const ANSWERS: Entry[] = [
   },
   {
     q: 'Where does the footage come from?',
-    a: 'Every backdrop is a one-minute compilation of several clips from Pexels, free to use and edit under the Pexels License. There are ten rooftop runs and the ASMR loops, and each backdrop starts with the shot its thumbnail shows.',
-    keys: ['footage', 'background', 'backdrop', 'clips', 'pexels', 'rooftop', 'asmr', 'licence', 'license', 'video', 'come'],
+    a: 'Every backdrop is a one-minute cut. Ten are rooftop runs from Pexels, free to use and edit under the Pexels License, and the blocky parkour run is a gameplay clip sent in for ClipCraft. Each backdrop starts with the shot its thumbnail shows.',
+    keys: ['footage', 'background', 'backdrop', 'clips', 'pexels', 'rooftop', 'parkour', 'licence', 'license', 'video', 'come'],
   },
   {
     q: 'Do you upload or keep my chat?',
-    a: "No. The chat, the voices and the video are all made in your browser. Your project is saved in this browser's own storage so a refresh keeps it, and nothing is sent to a server. The voice model downloads once from Hugging Face the first time you use it.",
+    a: "No. The chat, the voices and the video are all made in your browser. Your project is saved in this browser's own storage so a refresh keeps it, and nothing is sent to a server. The voices are the ones already on your device.",
     keys: ['privacy', 'upload', 'store', 'stored', 'data', 'server', 'keep', 'safe', 'private', 'cloud'],
   },
   {
@@ -55,8 +55,8 @@ const ANSWERS: Entry[] = [
     keys: ['tiktok', 'instagram', 'reels', 'youtube', 'format', 'export', 'post', 'shorts', 'mp4'],
   },
   {
-    q: 'Why does the first voice take a while?',
-    a: 'The speech model is about 90 MB and downloads once, the first time you use a voice. After that it is cached in your browser and lines are recorded in a second or two.',
+    q: 'Why does making the video take a while the first time?',
+    a: 'Playing the chat back is instant, because the voices are already on your device. A browser cannot record its own speech, so the saved file is spoken by ClipCraft’s built-in voice engine: it is about 90 MB and downloads once, then it is cached and lines are recorded in a second or two.',
     keys: ['slow', 'wait', 'first', 'download', 'model', 'stuck', 'loading'],
   },
 ];

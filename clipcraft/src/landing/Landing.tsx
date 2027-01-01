@@ -34,7 +34,7 @@ export function Landing({ update, onSignIn }: { update: UpdateProject; onSignIn:
               <a href={clip.source}>{clip.title}</a>
             </span>
           ))}
-          . The blocky parkour backdrops and the music are made by ClipCraft.
+          . The blocky parkour run was sent in for ClipCraft, and the music is made by ClipCraft.
         </p>
         <p>ClipCraft is not affiliated with Apple, Snap or Mojang.</p>
       </footer>

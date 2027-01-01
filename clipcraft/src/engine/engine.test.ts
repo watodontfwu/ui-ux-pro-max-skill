@@ -5,6 +5,7 @@ import { parseScript, toScript } from './script';
 import { PACE, VOICES, delivery, spokenText, voiceFor } from './speech';
 import { buildTimeline } from './timeline';
 import { joinParts, pauseAfter, phrases, wavBlob } from './voiceAssembly';
+import { hasBrowserVoices, systemVoice } from './webVoice';
 
 const nobody = { people: [], meId: '' };
 
@@ -88,6 +89,28 @@ describe('speech', () => {
   });
 });
 
+describe('device voices', () => {
+  const voice = (name: string, lang: string) => ({ name, lang, default: false, localService: true, voiceURI: name });
+
+  it('finds a woman, a man and an Indian man among the device voices', () => {
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => [voice('Google US English', 'en-US'), voice('Daniel', 'en-GB'), voice('Rishi', 'en-IN')],
+    });
+    expect(hasBrowserVoices()).toBe(true);
+    expect(systemVoice('af_bella')?.name).toBe('Google US English');
+    expect(systemVoice('am_fenrir')?.name).toBe('Daniel');
+    expect(systemVoice('hm_omega')?.name).toBe('Rishi');
+    vi.unstubAllGlobals();
+  });
+
+  it('has nothing to offer on a browser with no voices installed', () => {
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [] });
+    expect(hasBrowserVoices()).toBe(false);
+    expect(systemVoice('af_bella')).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('buildTimeline', () => {
   it('never lets two messages overlap and waits for the voice-over', () => {
     const { beats, duration } = buildTimeline(SAMPLE_PROJECT, () => 2);
@@ -139,16 +162,12 @@ describe('voices', () => {
     expect(pauseAfter('you coming?')).toBeGreaterThan(pauseAfter('done.'));
   });
 
-  it('speaks a run-on message in phrases cut at its own punctuation', () => {
+  it('hands a whole message to the model so it is read as a sentence', () => {
     expect(phrases('so i was on the roof, and the guy just jumped, i could not believe it')).toEqual([
-      'so i was on the roof, and the guy just jumped,',
-      'i could not believe it',
+      'so i was on the roof, and the guy just jumped, i could not believe it',
     ]);
-  });
-
-  it('keeps a short opener in the same breath as the phrase after it', () => {
-    expect(phrases('yeah, did you see this?')).toEqual(['yeah, did you see this?']);
-    expect(phrases('hey there. what is up?')).toEqual(['hey there.', 'what is up?']);
+    expect(phrases('hey there. what is up?')).toEqual(['hey there. what is up?']);
+    expect(phrases('   ')).toEqual([]);
   });
 
   it('cuts a phrase the model cannot read in one go at a word boundary', () => {

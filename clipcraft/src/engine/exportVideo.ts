@@ -13,7 +13,7 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import { chatFontsReady } from './backdrop';
-import { clipVideo, sceneFor } from './clips';
+import { clipVideo } from './clips';
 import { drawFrame } from './drawChat';
 import { loadPhotos } from './photos';
 import { scheduleMusic, scheduleVoices } from './soundtrack';
@@ -38,18 +38,16 @@ export async function exportVideo(project: Project, onProgress: (fraction: numbe
   const fps = quality.fps;
   const timeline = buildTimeline(project, (m) => voiceClip(project, m)?.duration);
   const frames = Math.ceil(timeline.duration * fps);
-  const scene = sceneFor(project.clipId);
-
-  const response = scene ? null : await fetch(clipVideo(project.clipId), { signal });
-  if (response && !response.ok) throw new Error("The background video couldn't be loaded. Check your connection and try again.");
-  const input = response ? new Input({ source: new BlobSource(await response.blob()), formats: ALL_FORMATS }) : null;
+  const response = await fetch(clipVideo(project.clipId), { signal });
+  if (!response.ok) throw new Error("The background video couldn't be loaded. Check your connection and try again.");
+  const input = new Input({ source: new BlobSource(await response.blob()), formats: ALL_FORMATS });
 
   try {
-    const footage = input ? await input.getPrimaryVideoTrack() : null;
-    if (input && (!footage || !(await footage.canDecode()))) {
+    const footage = await input.getPrimaryVideoTrack();
+    if (!footage || !(await footage.canDecode())) {
       throw new Error("This browser can't read the background video. Open ClipCraft in Chrome, Edge or Safari.");
     }
-    const loop = footage ? await footage.computeDuration() : 0;
+    const loop = await footage.computeDuration();
 
     // H.264 is what TikTok, Instagram and YouTube all accept.
     const codec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width, height, bitrate: quality.bitrate });
@@ -76,18 +74,10 @@ export async function exportVideo(project: Project, onProgress: (fraction: numbe
     const addFrames = async () => {
       let last: Parameters<typeof drawFrame>[1] = null;
       const draw = async (t: number) => {
-        drawFrame(ctx, last, project, timeline, t, width, height, scene);
+        drawFrame(ctx, last, project, timeline, t, width, height);
         await video.add(t, 1 / fps);
         onProgress((t * fps + 1) / frames);
       };
-      if (!footage) {
-        for (let i = 0; i < frames; i++) {
-          signal.throwIfAborted();
-          await draw(i / fps);
-        }
-        video.close();
-        return;
-      }
       function* times() {
         for (let i = 0; i < frames; i++) yield (i / fps) % loop;
       }

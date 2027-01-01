@@ -5,6 +5,7 @@ import type { AccountState } from '../account/useAccount';
 import { buildTimeline } from '../engine/timeline';
 import { FORMATS, type FormatId, type Project } from '../engine/types';
 import { audioOutput, recordVoices, voiceClip } from '../engine/voices';
+import { hasBrowserVoices } from '../engine/webVoice';
 import { Segmented } from '../Segmented';
 import type { UpdateProject } from '../useProject';
 import { ChatPanel } from './ChatPanel';
@@ -45,6 +46,11 @@ export function Studio({ project, update, account, onSignIn }: Props) {
     audioOutput();
     editing.current = '';
     setError('');
+    // The device's own voices are spoken live, so there is nothing to record first.
+    if (hasBrowserVoices()) {
+      stage.current?.play();
+      return;
+    }
     const abort = new AbortController();
     recording.current = abort;
     try {
