@@ -5,13 +5,20 @@ import { useAccount } from './account/useAccount';
 import { Landing } from './landing/Landing';
 import { collectPurchase } from './payments/credits';
 import { setCoupon } from './payments/shopify';
+import { SpeechPage } from './speech/SpeechPage';
 import { Studio } from './studio/Studio';
 import { useProject } from './useProject';
 
-const inStudio = () => window.location.hash === '#studio';
+type Page = 'landing' | 'studio' | 'speak';
+
+const pageOf = (): Page => {
+  if (window.location.hash === '#studio') return 'studio';
+  if (window.location.hash === '#speak') return 'speak';
+  return 'landing';
+};
 
 export function App() {
-  const [studio, setStudio] = useState(inStudio);
+  const [page, setPage] = useState<Page>(pageOf);
   const [project, update] = useProject();
   const account = useAccount();
   const [accountMode, setAccountMode] = useState<AccountMode | null>(null);
@@ -29,8 +36,8 @@ export function App() {
 
   useEffect(() => {
     const onHash = () => {
-      setStudio(inStudio());
-      if (inStudio()) window.scrollTo(0, 0);
+      setPage(pageOf());
+      if (pageOf() !== 'landing') window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -40,8 +47,10 @@ export function App() {
 
   return (
     <>
-      {studio ? (
+      {page === 'studio' ? (
         <Studio project={project} update={update} account={account} onSignIn={signIn} />
+      ) : page === 'speak' ? (
+        <SpeechPage />
       ) : (
         <Landing update={update} onSignIn={signIn} />
       )}

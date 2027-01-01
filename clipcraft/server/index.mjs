@@ -7,14 +7,17 @@
  * to the browser as the HttpOnly `cc_session` cookie.
  *
  * Environment:
- *   PORT      port to bind (default 4000; 0 picks an ephemeral port)
- *   DATA_DIR  directory for users.json / sessions.json (default ./data)
+ *   PORT               port to bind (default 4000; 0 picks an ephemeral port)
+ *   DATA_DIR           directory for users.json / sessions.json (default ./data)
+ *   ELEVENLABS_API_KEY key for text-to-speech; speech answers 503 without it
  *
  * Routes:
  *   POST /api/signup  {email, password} -> 201 {user:{email, coupon}}
  *   POST /api/login   {email, password} -> 200 {user:{email, coupon}}
  *   POST /api/logout                    -> 204
  *   GET  /api/me                        -> 200 {user:{email, coupon}} | 401 {user:null}
+ *   GET  /api/tts/voices                -> 200 {voices:[{id, name, description}]}
+ *   POST /api/tts/speech {text, voiceId, speed} -> 200 audio/mpeg
  */
 import {
   randomBytes,
@@ -35,6 +38,7 @@ import {
 import { createServer } from 'node:http';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { SpeechError, listVoices, speak } from './elevenlabs.mjs';
 
 const DEFAULT_PORT = 4000;
 const DEFAULT_DATA_DIR = './data';
@@ -308,6 +312,16 @@ function sendNoContent(res, headers = {}) {
   res.end();
 }
 
+function sendAudio(res, audio) {
+  res.writeHead(200, {
+    'Content-Type': 'audio/mpeg',
+    'Content-Length': audio.length,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(audio);
+}
+
 function readBody(req, limit) {
   return new Promise((resolveBody, rejectBody) => {
     const chunks = [];
@@ -496,7 +510,7 @@ async function handleMe(req, res, store) {
   sendJson(res, 200, { user: publicUser(user) });
 }
 
-async function handleRequest(req, res, store, allowAttempt) {
+async function handleRequest(req, res, store, allowAttempt, allowSpeech) {
   const method = (req.method || 'GET').toUpperCase();
 
   let pathname;
@@ -530,6 +544,21 @@ async function handleRequest(req, res, store, allowAttempt) {
     return;
   }
 
+  if (method === 'GET' && pathname === '/api/tts/voices') {
+    sendJson(res, 200, { voices: await listVoices() });
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/tts/speech') {
+    if (!allowSpeech(clientIp(req))) {
+      req.resume();
+      sendJson(res, 429, { error: 'Too many voices at once. Wait a moment and try again.' }, { 'Retry-After': '60' });
+      return;
+    }
+    sendAudio(res, await speak(await parseJsonBody(req)));
+    return;
+  }
+
   req.resume();
   sendJson(res, 404, { error: 'not found' });
 }
@@ -550,12 +579,14 @@ function parsePort(value) {
 export function createApiServer(options = {}) {
   const store = new Store(options.dataDir || process.env.DATA_DIR || DEFAULT_DATA_DIR);
   const allowAttempt = createRateLimiter(options.rateLimit);
+  // Speech costs money per character, so it gets its own, looser limit.
+  const allowSpeech = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
 
   const server = createServer((req, res) => {
-    handleRequest(req, res, store, allowAttempt).catch((error) => {
-      const isHttpError = error instanceof HttpError;
-      const status = isHttpError ? error.status : 500;
-      if (!isHttpError) {
+    handleRequest(req, res, store, allowAttempt, allowSpeech).catch((error) => {
+      const known = error instanceof HttpError || error instanceof SpeechError;
+      const status = known ? error.status : 500;
+      if (!known) {
         console.error(
           '[clipcraft-api] request failed:',
           error && error.message ? error.message : error,
@@ -565,7 +596,7 @@ export function createApiServer(options = {}) {
         res.destroy();
         return;
       }
-      sendJson(res, status, { error: isHttpError ? error.message : 'internal server error' });
+      sendJson(res, status, { error: known ? error.message : 'internal server error' });
     });
   });
 

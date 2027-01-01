@@ -97,6 +97,9 @@ export function Studio({ project, update, account, onSignIn }: Props) {
             ))}
           </select>
         </label>
+        <a className="text-button" href="#speak">
+          Voice studio
+        </a>
         <span className="credits" title={`A video costs ${VIDEO_COST} credits`}>
           <strong>{videos}</strong> {videos === 1 ? 'video' : 'videos'} left · {credits} credits
         </span>
