@@ -34,7 +34,7 @@ const STARTUP_PATTERN = /listening on http:\/\/[^\s]+:(\d+)/;
 
 function startMock() {
   const calls = [];
-  const state = { reject: 0 };
+  const state = { reject: 0, voicesScoped: false };
 
   const server = createServer((req, res) => {
     const url = new URL(req.url || '/', 'http://localhost');
@@ -53,6 +53,17 @@ function startMock() {
       if (state.reject) {
         res.writeHead(state.reject, { 'content-type': 'application/json' });
         res.end('{"detail":{"status":"invalid_api_key"}}');
+        return;
+      }
+
+      if (state.voicesScoped && req.method === 'GET' && url.pathname === '/v1/voices') {
+        // A key created with only the text-to-speech permission.
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            detail: { type: 'authentication_error', code: 'missing_permissions', message: 'voices_read' },
+          }),
+        );
         return;
       }
 
@@ -316,6 +327,26 @@ function defineNodeTests() {
 
       // Nothing was sent to ElevenLabs.
       assert.equal(mock.calls.length, before);
+    });
+
+    await t.test('a key without voices_read falls back to the default voices', async () => {
+      mock.state.voicesScoped = true;
+      await stopServer(server);
+      server = await startServer({ DATA_DIR: dataDir, ELEVENLABS_API_KEY: KEY, ELEVENLABS_API_URL: mock.url });
+
+      const voices = await get(server.baseUrl, '/api/tts/voices');
+      assert.equal(voices.status, 200);
+      assert.equal(voices.json.voices[0].id, 'EXAVITQu4vr4xnSDxMaL');
+      assert.ok(voices.json.voices.length >= 3);
+
+      // Those voices still speak, and the page is never told the key itself.
+      const spoken = await post(server.baseUrl, '/api/tts/speech', {
+        text: 'Hello',
+        voiceId: 'EXAVITQu4vr4xnSDxMaL',
+      });
+      assert.equal(spoken.status, 200);
+      assert.deepEqual(spoken.audio, AUDIO);
+      mock.state.voicesScoped = false;
     });
   });
 }

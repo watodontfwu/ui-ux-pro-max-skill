@@ -60,10 +60,22 @@ async function call(path, init = {}) {
 
   if (response.ok) return response;
 
-  // Drain the body so the connection can be reused.
-  await response.arrayBuffer().catch(() => {});
+  // The body is small JSON and says why the call failed. A scoped key is
+  // reported as `unauthorized` with `status: missing_permissions`.
+  const failure = (await response.json().catch(() => null))?.detail || {};
+  const scoped = failure.code === 'missing_permissions' || failure.status === 'missing_permissions';
   if (response.status === 401 || response.status === 403) {
-    throw new SpeechError(502, 'ElevenLabs rejected the API key. Check the key on the server.');
+    const error = new SpeechError(
+      502,
+      scoped
+        ? 'The ElevenLabs key is missing a permission it needs. Check the key’s scope in ElevenLabs.'
+        : 'ElevenLabs rejected the API key. Check the key on the server.',
+    );
+    error.code = scoped ? 'missing_permissions' : failure.code || '';
+    throw error;
+  }
+  if (response.status === 402) {
+    throw new SpeechError(402, 'That voice needs a paid ElevenLabs plan. Pick another voice.');
   }
   if (response.status === 422) {
     throw new SpeechError(400, 'ElevenLabs could not read that text. Try different words.');
@@ -83,13 +95,36 @@ function describe(labels) {
     .replace(/_/g, ' ');
 }
 
+/**
+ * ElevenLabs' own default voices. A key scoped without `voices_read` cannot
+ * list the account's voices, but it can still speak with these.
+ */
+export const DEFAULT_VOICES = [
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', description: 'female · american · soft' },
+  { id: 'ErXwobaYiN019PkySvjV', name: 'Antoni', description: 'male · american · well-rounded' },
+  { id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam', description: 'male · american · deep' },
+  { id: 'XrExE9yKIg1WjnnlVkGX', name: 'Matilda', description: 'female · american · warm' },
+  { id: 'N2lVS1w4EtoT3dr4eOWO', name: 'Callum', description: 'male · american · intense' },
+];
+
 let cache = null;
 
 /** The voices this key can use, remembered for a few minutes. */
 export async function listVoices() {
   if (cache && Date.now() - cache.at < VOICES_TTL_MS) return cache.voices;
 
-  const response = await call('/v1/voices', { headers: { accept: 'application/json' } });
+  let response;
+  try {
+    response = await call('/v1/voices', { headers: { accept: 'application/json' } });
+  } catch (error) {
+    // Without voices_read the key still speaks, so offer the default voices
+    // instead of leaving the page with an empty menu.
+    if (error instanceof SpeechError && error.code === 'missing_permissions') {
+      cache = { at: Date.now(), voices: DEFAULT_VOICES };
+      return DEFAULT_VOICES;
+    }
+    throw error;
+  }
   const body = await response.json().catch(() => null);
   const raw = body && Array.isArray(body.voices) ? body.voices : [];
   const voices = raw

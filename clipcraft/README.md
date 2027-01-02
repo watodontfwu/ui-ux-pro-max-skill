@@ -43,6 +43,19 @@ timeline then waits for the whole line plus a gap before the next message, so a 
 can play a person's voice back and download everything they say as one WAV file (`joinLines` writes it); both of those use
 the built-in engine too, since they need a file.
 
+## Speak page (ElevenLabs)
+
+`#speak`, reached from the "Voice studio" link on the home page and in the studio, is a separate studio for one line of
+speech: type up to 2000 characters, pick a voice, preview it, set the speed (0.7×–1.2×), generate, play and download an
+MP3 (`src/speech/SpeechPage.tsx`). The speech itself is made on the server: `src/speech/api.ts` calls `/api/tts/voices`
+and `/api/tts/speech`, `server/index.mjs` hands those to `server/elevenlabs.mjs`, and only that module ever reads
+`ELEVENLABS_API_KEY`. The browser gets the voice list and the audio, never the key.
+
+The key needs the text-to-speech permission. A key scoped with that permission alone cannot list the account's voices
+(`voices_read`), so `listVoices` falls back to ElevenLabs' default voices (Sarah, Antoni, Adam, Matilda, Callum) and the
+page still speaks; add `voices_read` to the key to see the account's own voices instead. Without a key at all the routes
+answer 503 and the page says speech is not connected.
+
 ## Background music
 
 `src/engine/music.ts` writes four original tracks (Lo-fi chill, Trap bounce, Soft ambient, Upbeat pop) sample by sample in
