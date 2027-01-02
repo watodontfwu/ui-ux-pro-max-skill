@@ -5,17 +5,12 @@ import { useAccount } from './account/useAccount';
 import { Landing } from './landing/Landing';
 import { collectPurchase } from './payments/credits';
 import { setCoupon } from './payments/shopify';
-import { SpeechPage } from './speech/SpeechPage';
 import { Studio } from './studio/Studio';
 import { useProject } from './useProject';
 
-type Page = 'landing' | 'studio' | 'speak';
+type Page = 'landing' | 'studio';
 
-const pageOf = (): Page => {
-  if (window.location.hash === '#studio') return 'studio';
-  if (window.location.hash === '#speak') return 'speak';
-  return 'landing';
-};
+const pageOf = (): Page => (window.location.hash === '#studio' ? 'studio' : 'landing');
 
 export function App() {
   const [page, setPage] = useState<Page>(pageOf);
@@ -49,8 +44,6 @@ export function App() {
     <>
       {page === 'studio' ? (
         <Studio project={project} update={update} account={account} onSignIn={signIn} />
-      ) : page === 'speak' ? (
-        <SpeechPage />
       ) : (
         <Landing update={update} onSignIn={signIn} />
       )}

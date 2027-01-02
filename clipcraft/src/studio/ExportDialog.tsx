@@ -12,9 +12,9 @@ interface Props {
 }
 
 export const voiceNote = (p: VoiceProgress) =>
-  p.stage === 'download'
-    ? `Downloading voices, first time only: ${Math.round(p.percent)}%`
-    : `Recording voices: ${p.done} of ${p.total} lines`;
+  p.total === 0
+    ? `Voices ready${p.reused ? ` · ${p.reused} already made` : ''}`
+    : `Making voices with ElevenLabs: ${p.done} of ${p.total} lines`;
 
 /** Makes the video as soon as it opens, then offers the file. */
 export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Props) {
@@ -38,7 +38,7 @@ export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Pro
     (async () => {
       await recordVoices(job.current.project, (p) => {
         setNote(voiceNote(p));
-        setFraction(p.stage === 'download' ? p.percent / 100 : p.done / p.total);
+        setFraction(p.total ? p.done / p.total : 1);
       }, abort.signal);
       job.current.onVoicesRecorded();
       setNote('Making the video');
@@ -91,7 +91,7 @@ export function ExportDialog({ project, onVoicesRecorded, onMade, onClose }: Pro
           <progress max={1} value={fraction} aria-label={note} />
           <p role="status">{note}</p>
           <p className="hint">Keep this tab open until it finishes.</p>
-          <p className="hint">A browser can’t record its own voice, so the saved file is spoken by ClipCraft’s built-in voice.</p>
+          <p className="hint">The ElevenLabs voices are made first, then mixed into the video: the MP4 comes out with the chat already talking.</p>
         </>
       )}
       <div className="dialog-actions">

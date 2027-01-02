@@ -5,7 +5,6 @@ import type { AccountState } from '../account/useAccount';
 import { buildTimeline } from '../engine/timeline';
 import { FORMATS, type FormatId, type Project } from '../engine/types';
 import { audioOutput, recordVoices, voiceClip } from '../engine/voices';
-import { hasBrowserVoices } from '../engine/webVoice';
 import { Segmented } from '../Segmented';
 import type { UpdateProject } from '../useProject';
 import { ChatPanel } from './ChatPanel';
@@ -46,11 +45,7 @@ export function Studio({ project, update, account, onSignIn }: Props) {
     audioOutput();
     editing.current = '';
     setError('');
-    // The device's own voices are spoken live, so there is nothing to record first.
-    if (hasBrowserVoices()) {
-      stage.current?.play();
-      return;
-    }
+    // Every line is made by ElevenLabs first, so the chat is heard in time with the video.
     const abort = new AbortController();
     recording.current = abort;
     try {
@@ -97,9 +92,6 @@ export function Studio({ project, update, account, onSignIn }: Props) {
             ))}
           </select>
         </label>
-        <a className="text-button" href="#speak">
-          Voice studio
-        </a>
         <span className="credits" title={`A video costs ${VIDEO_COST} credits`}>
           <strong>{videos}</strong> {videos === 1 ? 'video' : 'videos'} left · {credits} credits
         </span>

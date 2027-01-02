@@ -7,7 +7,10 @@ export type QualityId = 'hd' | 'uhd';
 export interface Person {
   id: string;
   name: string;
+  /** An ElevenLabs voice id. */
   voice: string;
+  /** How fast this person speaks: 0.7 to 1.2, 1 is ElevenLabs' own pace. */
+  voiceSpeed: number;
 }
 
 export interface Message {

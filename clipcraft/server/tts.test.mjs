@@ -303,7 +303,8 @@ function defineNodeTests() {
 
     await t.test('speech is rate limited per client', async () => {
       const spoofed = { 'x-forwarded-for': '203.0.113.77' };
-      for (let attempt = 0; attempt < 30; attempt += 1) {
+      // A video asks for one line per message, so a whole chat fits in one minute.
+      for (let attempt = 0; attempt < 120; attempt += 1) {
         const allowed = await post(server.baseUrl, '/api/tts/speech', { text: 'Hello', voiceId: 'voice-ava' }, spoofed);
         assert.equal(allowed.status, 200);
       }

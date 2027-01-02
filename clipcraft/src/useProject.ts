@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CLIPS } from './engine/clips';
 import { SAMPLE_PROJECT } from './engine/sample';
 import { voiceFor } from './engine/speech';
+import { DEFAULT_SPEED } from './engine/tts';
 import type { Project } from './engine/types';
 
 const KEY = 'clipcraft-project';
@@ -13,8 +14,12 @@ function load(): Project {
       const project = { ...SAMPLE_PROJECT, ...saved };
       return {
         ...project,
-        // A project saved when there were ten voices keeps one of the three.
-        people: project.people.map((person) => ({ ...person, voice: voiceFor(person.voice) })),
+        // A project saved with the old voices keeps its people, on an ElevenLabs voice.
+        people: project.people.map((person) => ({
+          ...person,
+          voice: voiceFor(person.voice),
+          voiceSpeed: person.voiceSpeed ?? DEFAULT_SPEED,
+        })),
         clipId: CLIPS.some((c) => c.id === project.clipId) ? project.clipId : CLIPS[0].id,
       };
     }

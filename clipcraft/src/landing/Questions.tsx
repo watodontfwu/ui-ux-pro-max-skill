@@ -31,12 +31,12 @@ const ANSWERS: Entry[] = [
   },
   {
     q: 'Do you upload or keep my chat?',
-    a: "No. The chat, the voices and the video are all made in your browser. Your project is saved in this browser's own storage so a refresh keeps it, and nothing is sent to a server. The voices are the ones already on your device.",
+    a: "Your project stays in this browser: the chat and the video are made here, and the chat is never stored on a server. The only thing sent away is the words of each message, which go to ElevenLabs to be spoken in your chosen voice.",
     keys: ['privacy', 'upload', 'store', 'stored', 'data', 'server', 'keep', 'safe', 'private', 'cloud'],
   },
   {
     q: 'Can I download the voices?',
-    a: "Yes. Open the Voices tab, pick a person and press the download button next to their name. You get one WAV file of everything that person says, spaced the way it plays in the video.",
+    a: 'Yes. Open the Voices tab and press the download button next to a person: you get one MP3 of everything that person says in the video, made from the same clips the video uses.',
     keys: ['download', 'voice', 'voices', 'wav', 'audio', 'save', 'file', 'mp3'],
   },
   {
@@ -56,8 +56,8 @@ const ANSWERS: Entry[] = [
   },
   {
     q: 'Why does making the video take a while the first time?',
-    a: 'Playing the chat back is instant, because the voices are already on your device. A browser cannot record its own speech, so the saved file is spoken by ClipCraft’s built-in voice engine: it is about 90 MB and downloads once, then it is cached and lines are recorded in a second or two.',
-    keys: ['slow', 'wait', 'first', 'download', 'model', 'stuck', 'loading'],
+    a: 'Each line is spoken by ElevenLabs before it plays or exports, which takes a moment the first time. Every line is then kept in your browser, so playing the video again is instant and nothing is paid for twice.',
+    keys: ['slow', 'wait', 'first', 'download', 'model', 'stuck', 'loading', 'elevenlabs'],
   },
 ];
 

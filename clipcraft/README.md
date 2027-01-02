@@ -1,7 +1,8 @@
 # ClipCraft
 
 Turns a text conversation into a video: you pick the footage, stack an animated iMessage or Snapchat chat over it and add
-a voice-over for each person. The video is made in the browser; the only server is a small one for accounts and coupons.
+a voice-over for each person. The video is made in the browser; the small server beside it keeps accounts and coupons
+and holds the ElevenLabs key the voices are made with.
 
 ```bash
 npm install
@@ -15,46 +16,38 @@ npm run build      # static site in dist/
 ## How a video is made
 
 - `src/engine/script.ts` reads `Name: message` scripts.
-- `src/engine/webVoice.ts` speaks the chat with the device's own voices through the Web Speech API, as the video plays.
-- `src/engine/voices.ts` records the lines for the saved file with the
-  [Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) speech model in a web worker. The model (about
-  90 MB) downloads from Hugging Face on first use and is then cached.
+- `src/engine/tts.ts` asks ClipCraft's own server for ElevenLabs speech, and keeps every line it gets back.
+- `src/engine/voices.ts` makes the lines that are still missing, and hands them to the preview and the export.
 - `src/engine/timeline.ts` schedules typing, messages and voices.
 - `src/engine/drawChat.ts` draws one frame. The preview, the home page and the export all use it, so they match.
 - `src/engine/exportVideo.ts` encodes the MP4 (H.264 and AAC) with WebCodecs, at the quality chosen in the Look panel.
 
 ## Voices
 
-There are three voices (`VOICES` in `src/engine/speech.ts`): a bright young woman, a confident man, and Raj, an Indian
-man. A project saved before there were three keeps its people but moves each onto the nearest of them (`voiceFor`).
+Every person has their own ElevenLabs voice and their own speed (0.7×–1.2×), set in the Voices panel. A new person starts
+on one of ElevenLabs' default voices, and a project saved with the old three voices keeps its people, each moved onto an
+ElevenLabs voice (`voiceFor` in `src/engine/speech.ts`).
 
-In the studio they are spoken by the device itself, through the Web Speech API (`src/engine/webVoice.ts`): each ClipCraft
-voice is matched to the best English voice the browser offers (`systemVoice`), the whole message goes in as one utterance
-so it is read as a sentence, and the punctuation sets its pace and level (`delivery`). That is what plays when you press
-Play and when you press Listen on a person, with nothing to download first. A browser with no voices installed at all (a
-bare Linux Chrome) reports an empty list, and then the built-in engine records the lines instead, so the chat still
-speaks.
+The speech is made on the server: `src/engine/tts.ts` calls `/api/tts/voices` and `/api/tts/speech`, `server/index.mjs`
+hands those to `server/elevenlabs.mjs`, and only that module ever reads `ELEVENLABS_API_KEY`. The browser gets the voice
+list and the audio, never the key.
 
-A browser cannot record its own speech, so the **saved file** is spoken by the built-in engine: `phrases` in
-`src/engine/voiceAssembly.ts` cuts a message into whole sentences (commas do not stop it), the model reads each sentence
-in one go, and only a fragment too short to carry a sentence of its own is joined to the one after it. Each sentence's
-lead and trail silence is trimmed back and faded, a pause that follows its punctuation sits between them, and the
-timeline then waits for the whole line plus a gap before the next message, so a line is never talked over. The Voices tab
-can play a person's voice back and download everything they say as one WAV file (`joinLines` writes it); both of those use
-the built-in engine too, since they need a file.
+Pressing Play or Export makes every line that is still missing first (`recordVoices` in `src/engine/voices.ts`), one call
+per message, and only then does the video run: `buildTimeline` times each beat around the real length of its line, so a
+person's voice plays as their message appears. The export mixes those clips with the music in one pass and encodes them
+into the MP4's own audio track, so there is no separate audio file to make, download or upload.
 
-## Speak page (ElevenLabs)
+Every line is kept, on this page and in this browser's IndexedDB (`clipcraft-voices`), keyed by voice, speed and text, so
+playing the video again costs nothing and an unchanged line is never paid for twice. Editing a message, or changing a
+person's voice or speed, makes a new line; everything else is reused.
 
-`#speak`, reached from the "Voice studio" link on the home page and in the studio, is a separate studio for one line of
-speech: type up to 2000 characters, pick a voice, preview it, set the speed (0.7×–1.2×), generate, play and download an
-MP3 (`src/speech/SpeechPage.tsx`). The speech itself is made on the server: `src/speech/api.ts` calls `/api/tts/voices`
-and `/api/tts/speech`, `server/index.mjs` hands those to `server/elevenlabs.mjs`, and only that module ever reads
-`ELEVENLABS_API_KEY`. The browser gets the voice list and the audio, never the key.
+The download button beside a person saves everything they say as one MP3, made of the same clips the video uses:
+`joinMp3` drops the tag in front of each clip and joins the frames into one file.
 
 The key needs the text-to-speech permission. A key scoped with that permission alone cannot list the account's voices
 (`voices_read`), so `listVoices` falls back to ElevenLabs' default voices (Sarah, Antoni, Adam, Matilda, Callum) and the
-page still speaks; add `voices_read` to the key to see the account's own voices instead. Without a key at all the routes
-answer 503 and the page says speech is not connected.
+video still speaks; add `voices_read` to the key to see the account's own voices instead. Without a key at all the routes
+answer 503 and the Voices panel says speech is not connected.
 
 ## Background music
 

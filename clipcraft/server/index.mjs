@@ -579,8 +579,9 @@ function parsePort(value) {
 export function createApiServer(options = {}) {
   const store = new Store(options.dataDir || process.env.DATA_DIR || DEFAULT_DATA_DIR);
   const allowAttempt = createRateLimiter(options.rateLimit);
-  // Speech costs money per character, so it gets its own, looser limit.
-  const allowSpeech = createRateLimiter({ max: 30, windowMs: 60 * 1000 });
+  // Speech costs money per character, so it gets its own limit. A video makes
+  // one call per message, and a long chat is made in a single burst.
+  const allowSpeech = createRateLimiter({ max: 120, windowMs: 60 * 1000 });
 
   const server = createServer((req, res) => {
     handleRequest(req, res, store, allowAttempt, allowSpeech).catch((error) => {

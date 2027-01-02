@@ -1,11 +1,16 @@
-import { VOICES } from './speech';
+import { DEFAULT_SPEED, DEFAULT_VOICES } from './tts';
 import type { Message, Person, Project } from './types';
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
-/** The first voice nobody is using yet. */
+/** The first ElevenLabs voice nobody is using yet. */
 export function freeVoice(people: Person[]): string {
-  return (VOICES.find((v) => !people.some((p) => p.voice === v.id)) ?? VOICES[people.length % VOICES.length]).id;
+  return (DEFAULT_VOICES.find((v) => !people.some((p) => p.voice === v.id)) ?? DEFAULT_VOICES[people.length % DEFAULT_VOICES.length]).id;
+}
+
+/** A new person, on a voice of their own. */
+export function newPerson(people: Person[], name: string): Person {
+  return { id: newId(), name, voice: freeVoice(people), voiceSpeed: DEFAULT_SPEED };
 }
 
 // "Name: message", but not "meet at 5:30" or "https://...".
@@ -38,7 +43,7 @@ export function parseScript(script: string, current: Pick<Project, 'people' | 'm
     let person = people.find(same);
     if (!person) {
       const known = current.people.find(same);
-      person = known ?? { id: newId(), name, voice: freeVoice([...current.people, ...people]) };
+      person = known ?? newPerson([...current.people, ...people], name);
       people.push(person);
     }
     messages.push({ id: newId(), personId: person.id, text: match[2].trim() });

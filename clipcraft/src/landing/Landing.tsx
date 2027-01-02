@@ -11,9 +11,6 @@ export function Landing({ update, onSignIn }: { update: UpdateProject; onSignIn:
     <div className="landing">
       <header className="landing-bar">
         <img src="/brand/logo.webp" alt="ClipCraft: create, edit, share" width={948} height={238} />
-        <a className="text-button" href="#speak">
-          Voice studio
-        </a>
         <button type="button" className="text-button" onClick={onSignIn}>
           Sign in
         </button>

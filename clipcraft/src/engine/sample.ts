@@ -1,3 +1,4 @@
+import { DEFAULT_SPEED, DEFAULT_VOICES } from './tts';
 import { TEXT_SIZE, type Project } from './types';
 
 export const SAMPLE_SCRIPT = `Mia: did you post the clip
@@ -23,8 +24,8 @@ export const SAMPLE_PROJECT: Project = {
   musicVolume: 1,
   meId: 'me',
   people: [
-    { id: 'me', name: 'Me', voice: 'am_fenrir' },
-    { id: 'mia', name: 'Mia', voice: 'af_bella' },
+    { id: 'me', name: 'Me', voice: DEFAULT_VOICES[2].id, voiceSpeed: DEFAULT_SPEED },
+    { id: 'mia', name: 'Mia', voice: DEFAULT_VOICES[0].id, voiceSpeed: DEFAULT_SPEED },
   ],
   messages: lines.map(([name, text], i) => ({ id: `sample-${i}`, personId: name.toLowerCase(), text })),
 };

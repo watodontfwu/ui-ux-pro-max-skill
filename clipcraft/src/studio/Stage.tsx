@@ -7,7 +7,6 @@ import { scheduleMusic, scheduleVoices } from '../engine/soundtrack';
 import type { Timeline } from '../engine/timeline';
 import { FORMATS, type Project } from '../engine/types';
 import { audioOutput } from '../engine/voices';
-import { hasBrowserVoices, scheduleBrowserVoices } from '../engine/webVoice';
 import { useTilt } from '../useTilt';
 
 export interface StageHandle {
@@ -76,10 +75,8 @@ export function Stage({ ref, project, timeline, onPlay, busy }: Props) {
     const { project: p, timeline: tl } = latest.current;
     const from = latest.current.time >= tl.duration - 0.05 ? 0 : latest.current.time;
     const startAt = context.currentTime + 0.06;
-    // The device's own voices are spoken live; the built-in engine's lines are recorded ahead.
-    const stopVoices = hasBrowserVoices()
-      ? scheduleBrowserVoices(p, tl, from, startAt, context)
-      : scheduleVoices(context, p, tl, from, startAt);
+    // Every line was made before the video started, so it simply plays at its own moment.
+    const stopVoices = scheduleVoices(context, p, tl, from, startAt);
     const stopMusic = scheduleMusic(context, p, from, startAt);
     backdrop.current?.seek(from);
     backdrop.current?.play();

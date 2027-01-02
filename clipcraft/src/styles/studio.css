@@ -356,6 +356,32 @@ legend.field-label {
   margin-top: 0.4rem;
 }
 
+.person-speed {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.person-speed label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.person-speed input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.person-speed output {
+  font-variant-numeric: tabular-nums;
+}
+
 .people + .error {
   margin-bottom: 1rem;
 }

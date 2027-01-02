@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { PLANS, VIDEO_COST } from '../payments/plans';
 import { SAMPLE_PROJECT, SAMPLE_SCRIPT } from './sample';
 import { parseScript, toScript } from './script';
-import { PACE, VOICES, delivery, spokenText, voiceFor } from './speech';
+import { freeVoice } from './script';
+import { spokenText, voiceFor } from './speech';
 import { buildTimeline } from './timeline';
-import { joinParts, pauseAfter, phrases, wavBlob } from './voiceAssembly';
-import { hasBrowserVoices, systemVoice } from './webVoice';
+import { DEFAULT_SPEED, DEFAULT_VOICES, joinMp3 } from './tts';
 
 const nobody = { people: [], meId: '' };
 
@@ -21,7 +21,16 @@ describe('parseScript', () => {
   it('puts "Me" on my side and keeps the voice of people already there', () => {
     const parsed = parseScript('Mia: hi\nMe: hello', { people: SAMPLE_PROJECT.people, meId: 'mia' })!;
     expect(parsed.meId).toBe('me');
-    expect(parsed.people[0].voice).toBe('af_bella');
+    expect(parsed.people[0].voice).toBe(SAMPLE_PROJECT.people[1].voice);
+    // Everyone starts at ElevenLabs' own pace.
+    expect(parsed.people.every((p) => p.voiceSpeed === DEFAULT_SPEED)).toBe(true);
+  });
+
+  it('gives every new person a voice nobody else is using', () => {
+    const people = SAMPLE_PROJECT.people;
+    const next = freeVoice(people);
+    expect(people.some((p) => p.voice === next)).toBe(false);
+    expect(DEFAULT_VOICES.some((v) => v.id === next)).toBe(true);
   });
 
   it('does not mistake times and links for names', () => {
@@ -48,66 +57,26 @@ describe('speech', () => {
     expect(spokenText('constructor')).toBe('constructor');
   });
 
-  it('changes delivery with the message', () => {
-    expect(delivery('GET DOWN').speed).toBeGreaterThan(delivery('get down').speed);
-    expect(delivery('fine...').speed).toBeLessThan(delivery('fine').speed);
+  it('offers ElevenLabs voices to choose from', () => {
+    expect(DEFAULT_VOICES.length).toBeGreaterThanOrEqual(5);
+    DEFAULT_VOICES.forEach((v) => expect(v.id).toMatch(/^[A-Za-z0-9_-]{1,64}$/));
+    expect(new Set(DEFAULT_VOICES.map((v) => v.id)).size).toBe(DEFAULT_VOICES.length);
   });
 
-  it('offers three voices: a woman, a man and an Indian man', () => {
-    expect(VOICES.map((v) => v.id)).toEqual(['af_bella', 'am_fenrir', 'hm_omega']);
-    expect(VOICES[0].label).toMatch(/woman/i);
-    expect(VOICES[1].label).toMatch(/man/i);
-    expect(VOICES[2].label).toMatch(/indian/i);
+  it('moves a voice saved with the old engine onto an ElevenLabs voice', () => {
+    expect(voiceFor('af_bella')).toBe(DEFAULT_VOICES[0].id);
+    expect(voiceFor('bf_emma')).toBe(DEFAULT_VOICES[0].id);
+    expect(voiceFor('am_fenrir')).toBe(DEFAULT_VOICES[2].id);
+    expect(voiceFor('bm_george')).toBe(DEFAULT_VOICES[2].id);
+    // The Indian man of the old three becomes the other male voice.
+    expect(voiceFor('hm_omega')).toBe(DEFAULT_VOICES[1].id);
+    expect(voiceFor('hm_psi')).toBe(DEFAULT_VOICES[1].id);
   });
 
-  it('moves a voice saved before there were three onto one of them', () => {
-    expect(voiceFor('af_heart')).toBe('af_bella');
-    expect(voiceFor('bf_emma')).toBe('af_bella');
-    expect(voiceFor('am_michael')).toBe('am_fenrir');
-    expect(voiceFor('bm_george')).toBe('am_fenrir');
-    expect(voiceFor('hm_psi')).toBe('hm_omega');
-    expect(voiceFor('hm_omega')).toBe('hm_omega');
-  });
-
-  it('pushes an exclamation or a question instead of reading it flat', () => {
-    const flat = delivery('that was close');
-    const shout = delivery('that was close!');
-    const question = delivery('was that close?');
-    expect(shout.gain).toBeGreaterThan(flat.gain);
-    expect(shout.pitch).toBeGreaterThan(flat.pitch);
-    expect(shout.speed).toBeGreaterThan(flat.speed);
-    expect(question.gain).toBeGreaterThan(flat.gain);
-    expect(question.pitch).toBeGreaterThan(flat.pitch);
-  });
-
-  it('reads every line at a conversational pace', () => {
-    expect(PACE).toBeLessThan(1);
-    expect(delivery('hey did you see this').speed).toBeCloseTo(PACE);
-    // A question lifts at the end, so it is asked a touch slower than a statement.
-    expect(delivery('you coming?').speed).toBeLessThan(PACE);
-    expect(delivery('you coming?').speed).toBeGreaterThan(delivery('fine...').speed);
-  });
-});
-
-describe('device voices', () => {
-  const voice = (name: string, lang: string) => ({ name, lang, default: false, localService: true, voiceURI: name });
-
-  it('finds a woman, a man and an Indian man among the device voices', () => {
-    vi.stubGlobal('speechSynthesis', {
-      getVoices: () => [voice('Google US English', 'en-US'), voice('Daniel', 'en-GB'), voice('Rishi', 'en-IN')],
-    });
-    expect(hasBrowserVoices()).toBe(true);
-    expect(systemVoice('af_bella')?.name).toBe('Google US English');
-    expect(systemVoice('am_fenrir')?.name).toBe('Daniel');
-    expect(systemVoice('hm_omega')?.name).toBe('Rishi');
-    vi.unstubAllGlobals();
-  });
-
-  it('has nothing to offer on a browser with no voices installed', () => {
-    vi.stubGlobal('speechSynthesis', { getVoices: () => [] });
-    expect(hasBrowserVoices()).toBe(false);
-    expect(systemVoice('af_bella')).toBeUndefined();
-    vi.unstubAllGlobals();
+  it('keeps an ElevenLabs voice that was already chosen', () => {
+    expect(voiceFor(DEFAULT_VOICES[3].id)).toBe(DEFAULT_VOICES[3].id);
+    expect(voiceFor('aVoiceFromMyLibrary01')).toBe('aVoiceFromMyLibrary01');
+    expect(voiceFor('')).toBe(DEFAULT_VOICES[0].id);
   });
 });
 
@@ -133,93 +102,21 @@ describe('buildTimeline', () => {
   });
 });
 
-describe('voices', () => {
-  const rate = 24000;
-  const tone = (seconds: number, level = 0.5) => {
-    const samples = new Float32Array(Math.round(seconds * rate));
-    samples.fill(level);
-    return samples;
+describe('voice clips', () => {
+  const clip = (body: string, tag = true) => {
+    // An ID3v2 tag of 4 bytes, then the frames a decoder would read.
+    const id3 = tag ? Uint8Array.from([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 4, 1, 2, 3, 4]) : new Uint8Array();
+    return new Blob([id3, new TextEncoder().encode(body)], { type: 'audio/mpeg' });
   };
 
-  it('puts a pause between sentences and keeps silence at both ends', () => {
-    const joined = joinParts(
-      [
-        { samples: tone(1), text: 'First bit.' },
-        { samples: tone(1), text: 'Second bit' },
-      ],
-      rate,
-    );
-    // 0.08 head + 1 + 0.3 pause + 1 + 0.3 tail
-    expect(joined.length).toBeCloseTo(2.68 * rate, -1);
-    expect(joined[0]).toBe(0);
-    expect(joined[joined.length - 1]).toBe(0);
-    expect(joined[Math.round(1.5 * rate)]).toBeCloseTo(0.92, 4);
+  it('joins a person\'s clips into one MP3 without the tags in between', async () => {
+    const joined = await joinMp3([clip('AAA'), clip('BBB'), clip('CCC')]);
+    expect(joined.type).toBe('audio/mpeg');
+    expect(await joined.text()).toBe('AAABBBCCC');
   });
 
-  it('pauses longer after a full stop than after a comma', () => {
-    expect(pauseAfter('done.')).toBeGreaterThan(pauseAfter('done,'));
-    expect(pauseAfter('done,')).toBeGreaterThan(pauseAfter('and then'));
-    expect(pauseAfter('you coming?')).toBeGreaterThan(pauseAfter('done.'));
-  });
-
-  it('hands a whole message to the model so it is read as a sentence', () => {
-    expect(phrases('so i was on the roof, and the guy just jumped, i could not believe it')).toEqual([
-      'so i was on the roof, and the guy just jumped, i could not believe it',
-    ]);
-    expect(phrases('hey there. what is up?')).toEqual(['hey there. what is up?']);
-    expect(phrases('   ')).toEqual([]);
-  });
-
-  it('cuts a phrase the model cannot read in one go at a word boundary', () => {
-    const long = Array.from({ length: 90 }, () => 'roof').join(' ');
-    const cut = phrases(long);
-    expect(cut.length).toBeGreaterThan(1);
-    cut.forEach((part) => expect(part.length).toBeLessThanOrEqual(220));
-    expect(cut.join(' ')).toBe(long);
-  });
-
-  it('fades each phrase in so the joins do not click', () => {
-    const joined = joinParts(
-      [
-        { samples: tone(0.5), text: 'hi' },
-        { samples: tone(0.5), text: 'there' },
-      ],
-      rate,
-    );
-    const second = Math.round((0.08 + 0.5 + pauseAfter('hi')) * rate);
-    expect(joined[second]).toBe(0);
-    expect(joined[second + Math.round(0.02 * rate)]).toBeCloseTo(0.92, 4);
-  });
-
-  it('makes an emphasised phrase stand out from the one before it', () => {
-    const joined = joinParts(
-      [
-        { samples: tone(0.5), text: 'and then' },
-        { samples: tone(0.5), text: 'he jumped!', gain: 1.3, pitch: 1.05 },
-      ],
-      rate,
-    );
-    const plain = joined[Math.round(0.3 * rate)];
-    const excited = joined[Math.round((0.08 + 0.5 + pauseAfter('and then') + 0.2) * rate)];
-    expect(plain).toBeGreaterThan(0);
-    expect(excited).toBeGreaterThan(plain + 0.1);
-  });
-
-  it('trims the silence the model leaves around a phrase so phrases do not drag apart', () => {
-    const quiet = new Float32Array(rate);
-    quiet.set(tone(0.5), Math.round(0.25 * rate));
-    const joined = joinParts([{ samples: quiet, text: 'hi' }], rate);
-    // 0.08 head + 0.5 of sound + 0.03 kept at each end + 0.3 tail
-    expect(joined.length).toBeCloseTo(0.94 * rate, -1);
-  });
-
-  it('writes a normal WAV file', async () => {
-    const blob = wavBlob(tone(0.5), rate);
-    expect(blob.type).toBe('audio/wav');
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('RIFF');
-    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe('WAVE');
-    expect(bytes.length).toBe(44 + Math.round(0.5 * rate) * 2);
+  it('leaves a clip with no tag alone', async () => {
+    expect(await (await joinMp3([clip('AAA', false)])).text()).toBe('AAA');
   });
 });
 
