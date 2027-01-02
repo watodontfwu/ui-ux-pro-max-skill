@@ -1,0 +1,298 @@
+.landing {
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  overflow-x: clip;
+}
+
+.landing-bar {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem var(--gutter);
+}
+
+.landing-bar img {
+  width: clamp(170px, 20vw, 250px);
+  height: auto;
+}
+
+.landing-bar .button.quiet {
+  background: rgb(28 19 54 / 0.8);
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: max(100svh, 620px);
+  max-height: 1100px;
+  padding: 7rem var(--gutter) 3rem;
+  background: linear-gradient(#08040f, #1a0d38 55%, #3b1670);
+}
+
+.hero canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--ground), transparent 16%),
+    linear-gradient(to right, rgb(9 5 20 / 0.9), rgb(9 5 20 / 0.58) 34%, transparent 58%);
+  pointer-events: none;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: min(36rem, 46vw);
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 5.6vw, 5.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.hero p {
+  max-width: 30rem;
+  margin: 1.4rem 0 2rem;
+  font-size: 1.2rem;
+}
+
+.hero-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-points li {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgb(169 129 255 / 0.45);
+  border-radius: 999px;
+  background: rgb(13 7 28 / 0.65);
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.landing h2 {
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.script-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: center;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 6rem var(--gutter);
+}
+
+.script-demo-copy p {
+  margin: 1rem 0 1.5rem;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.script-demo textarea,
+.script-box textarea {
+  width: 100%;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.script-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.script-demo .segmented {
+  background: var(--surface);
+}
+
+.script-demo-view {
+  display: grid;
+  place-items: center;
+}
+
+.demo-phone {
+  --tilt-x: 4deg;
+  --tilt-y: -14deg;
+  width: min(330px, 78vw);
+  padding: 10px;
+  border-radius: 44px;
+  background: var(--violet);
+  box-shadow:
+    2px 2px 0 #6426d6,
+    5px 5px 0 #5a20c4,
+    8px 8px 0 #4e1aae,
+    11px 11px 0 #421596,
+    40px 60px 80px rgb(5 1 18 / 0.6);
+}
+
+.demo-phone > div {
+  overflow: hidden;
+  border-radius: 35px;
+}
+
+.demo-phone canvas {
+  width: 100%;
+}
+
+.rooftops {
+  padding: 4rem 0 6rem;
+}
+
+.rooftops-copy {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.rooftops-copy p {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.ring-view {
+  --card: clamp(150px, 17vw, 230px);
+  height: calc(var(--card) * 16 / 9 * 1.35);
+  margin-block: 1rem 1.5rem;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  perspective: calc(var(--card) * 4.2);
+}
+
+.ring {
+  /* We stand inside the ring and look at its far side. */
+  /* Radius that seats --count cards side by side with a small gap. */
+  --radius-3d: calc(var(--card) * 1.12 / (2 * tan(180deg / var(--count))));
+  position: relative;
+  width: var(--card);
+  aspect-ratio: 9 / 16;
+  transform-style: preserve-3d;
+  transform: translateZ(var(--radius-3d)) rotateY(calc(var(--turn) * 360deg / var(--count)));
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ring-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--raised);
+  transform: rotateY(calc(var(--i) * -360deg / var(--count))) translateZ(calc(var(--radius-3d) * -1));
+  backface-visibility: hidden;
+}
+
+.ring-card img,
+.ring-card video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ring-card img {
+  filter: brightness(0.6);
+  transition: filter 0.4s;
+}
+
+.ring-card[data-front='true'] img {
+  filter: none;
+}
+
+.ring-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0 var(--gutter);
+}
+
+.ring-controls p {
+  width: 14rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.ring-controls .button {
+  margin-left: 0.75rem;
+}
+
+.landing footer {
+  padding: 2rem var(--gutter) 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.landing footer p {
+  max-width: 75ch;
+}
+
+.landing footer p + p {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 800px) {
+  .hero {
+    align-items: start;
+    height: max(100svh, 760px);
+    padding-top: 6.5rem;
+  }
+  .hero::after {
+    background:
+      linear-gradient(to top, var(--ground), transparent 12%),
+      linear-gradient(to bottom, rgb(9 5 20 / 0.92), rgb(9 5 20 / 0.62) 42%, transparent 60%);
+  }
+  .hero-copy {
+    max-width: none;
+  }
+  /* The scene fills the lower half of the phone screen, so the chips step aside. */
+  .hero-points {
+    display: none;
+  }
+  .hero p {
+    margin: 1rem 0 1.4rem;
+    font-size: 1.05rem;
+  }
+  .script-demo {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 4rem;
+  }
+  .ring-controls .button {
+    width: 100%;
+    margin: 0.5rem 0 0;
+  }
+  .ring-controls p {
+    width: auto;
+    flex: 1;
+  }
+}
