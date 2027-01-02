@@ -41,8 +41,8 @@ const ANSWERS: Entry[] = [
   },
   {
     q: 'Can I put a picture in a message?',
-    a: 'Yes. In the Chat tab, the picture button on a message takes a photo from your device and shows it in the chat, in the preview and in the exported video.',
-    keys: ['picture', 'pictures', 'image', 'photo', 'photos', 'add', 'attach'],
+    a: 'Yes. In the Chat tab, the picture button beside a message takes a JPG, PNG or WebP from your device. The message speaker menu picks who sends it, the same button replaces it and the bin removes it. Each picture has a "Shows for" slider for how long it stays on screen, and it lands in the preview and the exported video with your chat and voices. A picture with no caption is never read aloud.',
+    keys: ['picture', 'pictures', 'image', 'photo', 'photos', 'add', 'attach', 'jpg', 'png', 'webp', 'caption'],
   },
   {
     q: 'How do credits arrive after I pay?',

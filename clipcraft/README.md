@@ -64,9 +64,14 @@ much bigger file.
 
 ## Pictures in messages
 
-The picture button on a message takes a photo from the device, shrinks it to at most 720 px and stores it in the project as
-a data URL (`src/engine/photos.ts`). `drawChat.ts` draws it as a rounded bubble, and the export waits for every picture
-before it starts.
+The picture button beside a message's text box takes a JPG, PNG or WebP from the device, shrinks it to at most 720 px and
+stores it in the project as a data URL (`src/engine/photos.ts`). The message's speaker menu decides who sends it, the same
+button replaces the picture and the bin removes it. `drawChat.ts` draws it as a rounded image message in the photo's own
+proportions, popping in with its message, and the export waits for every picture before it starts.
+
+How long a picture stays on screen is `photoSeconds` on the message (`PHOTO_SECONDS` in `src/engine/types.ts`, set per
+message by the "Shows for" slider). `buildTimeline` holds the message open for that long, so the next message waits. A
+picture on its own has no words, so it is never read aloud; only a caption is spoken.
 
 ## Accounts
 

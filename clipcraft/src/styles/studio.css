@@ -223,6 +223,18 @@
   resize: none;
 }
 
+/* The message box, with the photo button beside it. */
+.message-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+.message-row textarea {
+  flex: 1;
+  min-width: 0;
+}
+
 .studio textarea::placeholder {
   color: var(--muted);
 }
@@ -504,9 +516,29 @@ legend.field-label {
 
 .message-photo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin: 0.4rem 0 0.25rem;
+}
+
+/* How long the picture stays on screen. */
+.photo-length {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.photo-length input[type='range'] {
+  width: 5.5rem;
+  accent-color: var(--lamp);
+}
+
+.photo-length output {
+  min-width: 2.3rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .message-photo img {

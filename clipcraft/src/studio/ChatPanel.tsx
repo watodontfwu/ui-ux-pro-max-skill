@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { shrinkPhoto } from '../engine/photos';
 import { newId, parseScript, toScript } from '../engine/script';
-import type { Message, Project } from '../engine/types';
+import { photoTime } from '../engine/timeline';
+import { PHOTO_SECONDS, PHOTO_TYPES, type Message, type Project } from '../engine/types';
 import { Segmented } from '../Segmented';
 import type { UpdateProject } from '../useProject';
 
@@ -47,10 +48,14 @@ function MessageList({ project, update, onFocusMessage }: Props) {
   const [photoError, setPhotoError] = useState('');
   const addPhoto = async (id: string, file: File) => {
     setPhotoError('');
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setPhotoError('Use a JPG, PNG or WebP picture.');
+      return;
+    }
     try {
-      edit(id, { photo: await shrinkPhoto(file) });
+      edit(id, { photo: await shrinkPhoto(file), photoSeconds: project.messages.find((m) => m.id === id)?.photoSeconds ?? PHOTO_SECONDS.default });
     } catch {
-      setPhotoError("That picture couldn't be read. Try a JPG, PNG or HEIC photo.");
+      setPhotoError("That picture couldn't be read. Try another JPG, PNG or WebP picture.");
     }
   };
 
@@ -107,19 +112,6 @@ function MessageList({ project, update, onFocusMessage }: Props) {
               >
                 <ArrowDown aria-hidden />
               </button>
-              <label className="icon-button" title={`Add a picture to message ${i + 1}`}>
-                <ImagePlus aria-hidden />
-                <span className="visually-hidden">Add a picture to message {i + 1}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.currentTarget.value = '';
-                    if (file) void addPhoto(message.id, file);
-                  }}
-                />
-              </label>
               <button
                 type="button"
                 className="icon-button"
@@ -129,22 +121,55 @@ function MessageList({ project, update, onFocusMessage }: Props) {
                 <Trash2 aria-hidden />
               </button>
             </div>
-            <textarea
-              aria-label={`Message ${i + 1}`}
-              rows={1}
-              placeholder="Type what they say"
-              value={message.text}
-              onChange={(e) => edit(message.id, { text: e.target.value })}
-              onKeyDown={(e) => onKeyDown(e, i)}
-            />
+            <div className="message-row">
+              <textarea
+                aria-label={`Message ${i + 1}`}
+                rows={1}
+                placeholder={message.photo ? 'Add a caption (optional)' : 'Type what they say'}
+                value={message.text}
+                onChange={(e) => edit(message.id, { text: e.target.value })}
+                onKeyDown={(e) => onKeyDown(e, i)}
+              />
+              <label
+                className="icon-button"
+                title={`${message.photo ? 'Replace' : 'Add'} the picture in message ${i + 1}`}
+              >
+                <ImagePlus aria-hidden />
+                <span className="visually-hidden">
+                  {message.photo ? 'Replace' : 'Add'} the picture in message {i + 1}
+                </span>
+                <input
+                  type="file"
+                  accept={PHOTO_TYPES.join(',')}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.currentTarget.value = '';
+                    if (file) void addPhoto(message.id, file);
+                  }}
+                />
+              </label>
+            </div>
             {message.photo && (
               <div className="message-photo">
                 <img src={message.photo} alt={`Picture in message ${i + 1}`} />
+                <label className="photo-length">
+                  <span>Shows for</span>
+                  <input
+                    type="range"
+                    min={PHOTO_SECONDS.min}
+                    max={PHOTO_SECONDS.max}
+                    step={0.2}
+                    value={photoTime(message)}
+                    aria-label={`How long the picture in message ${i + 1} shows`}
+                    onChange={(e) => edit(message.id, { photoSeconds: Number(e.target.value) })}
+                  />
+                  <output>{photoTime(message).toFixed(1)}s</output>
+                </label>
                 <button
                   type="button"
                   className="icon-button"
                   aria-label={`Remove the picture from message ${i + 1}`}
-                  onClick={() => edit(message.id, { photo: undefined })}
+                  onClick={() => edit(message.id, { photo: undefined, photoSeconds: undefined })}
                 >
                   <Trash2 aria-hidden />
                 </button>

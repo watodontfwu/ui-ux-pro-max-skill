@@ -5,6 +5,7 @@ import { parseScript, toScript } from './script';
 import { freeVoice } from './script';
 import { spokenText, voiceFor } from './speech';
 import { buildTimeline } from './timeline';
+import { PHOTO_SECONDS } from './types';
 import { DEFAULT_SPEED, DEFAULT_VOICES, joinMp3 } from './tts';
 
 const nobody = { people: [], meId: '' };
@@ -98,7 +99,35 @@ describe('buildTimeline', () => {
     };
     const { beats } = buildTimeline(project, () => undefined);
     expect(beats).toHaveLength(1);
-    expect(beats[0].endAt - beats[0].showAt).toBeCloseTo(1.8);
+    expect(beats[0].endAt - beats[0].showAt).toBeCloseTo(PHOTO_SECONDS.default);
+  });
+
+  it('holds a picture for the length it was given', () => {
+    const photo = (photoSeconds?: number) => ({
+      ...SAMPLE_PROJECT,
+      messages: [{ id: 'photo', personId: SAMPLE_PROJECT.people[0].id, text: '', photo: 'data:image/png;base64,AAAA', photoSeconds }],
+    });
+    expect(buildTimeline(photo(6), () => undefined).beats[0].endAt - buildTimeline(photo(6), () => undefined).beats[0].showAt).toBeCloseTo(6);
+    // Out of the slider's range is pulled back to it.
+    const short = buildTimeline(photo(0.2), () => undefined).beats[0];
+    expect(short.endAt - short.showAt).toBeCloseTo(PHOTO_SECONDS.min);
+  });
+
+  it('keeps a captioned picture up for its voice, and reads nothing but the caption', () => {
+    const project = {
+      ...SAMPLE_PROJECT,
+      messages: [
+        { id: 'photo', personId: SAMPLE_PROJECT.people[0].id, text: '', photo: 'data:image/webp;base64,AAAA', photoSeconds: 2 },
+        { id: 'caption', personId: SAMPLE_PROJECT.people[1].id, text: 'look at this', photo: 'data:image/webp;base64,BBBB', photoSeconds: 1 },
+      ],
+    };
+    const { beats } = buildTimeline(project, (m) => (m.id === 'caption' ? 2.5 : undefined));
+    // A picture on its own is never spoken, so it only gets its own time on screen.
+    expect(spokenText(beats[0].message.text)).toBe('');
+    expect(beats[0].endAt - beats[0].showAt).toBeCloseTo(2);
+    // A caption is read, and the longer of the two wins.
+    expect(spokenText(beats[1].message.text)).toBe('look at this');
+    expect(beats[1].endAt - beats[1].showAt).toBeCloseTo(2.85);
   });
 });
 

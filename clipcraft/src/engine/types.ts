@@ -19,6 +19,8 @@ export interface Message {
   text: string;
   /** A picture sent with the message, saved as a small data URL. */
   photo?: string;
+  /** How long the picture stays on screen, in seconds. */
+  photoSeconds?: number;
 }
 
 export interface Project {
@@ -53,3 +55,9 @@ export const QUALITIES: Record<QualityId, { label: string; scale: number; fps: n
 };
 
 export const TEXT_SIZE = { min: 32, max: 72, default: 46 };
+
+/** How long a picture stays on screen, in seconds. */
+export const PHOTO_SECONDS = { min: 1, max: 8, default: 2.4 };
+
+/** A picture a browser can show: the formats the photo button accepts. */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
